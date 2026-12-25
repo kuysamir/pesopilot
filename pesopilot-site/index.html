@@ -1,0 +1,2788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PesoPilot</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PesoPilot" />
+  <meta name="theme-color" content="#0B0D10" />
+  <meta name="description" content="100% offline-first personal finance router for Philippine pesos." />
+  <style>
+    :root {
+      --canvas: #0B0D10;
+      --surface: #14181F;
+      --elevated: #1D232D;
+      --border: #262E3B;
+      --ink: #F3F4F6;
+      --muted: #9CA3AF;
+      --dim: #6B7280;
+      --ok: #34D399;
+      --warn: #FBBF24;
+      --danger: #F87171;
+      --info: #60A5FA;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100%;
+      overscroll-behavior-y: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--canvas);
+      border-left: 1px solid rgba(38, 46, 59, 0.55);
+      border-right: 1px solid rgba(38, 46, 59, 0.55);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Typography & Numbers */
+    .num { font-variant-numeric: tabular-nums; }
+    .text-ok { color: var(--ok); }
+    .text-warn { color: var(--warn); }
+    .text-danger { color: var(--danger); }
+    .text-info { color: var(--info); }
+    .text-muted { color: var(--muted); }
+    .text-dim { color: var(--dim); }
+    .fw-600 { font-weight: 600; }
+    .fw-700 { font-weight: 700; }
+    .fs-xs { font-size: 11px; }
+    .fs-sm { font-size: 12px; }
+    .fs-base { font-size: 14px; }
+    .fs-lg { font-size: 16px; }
+    .fs-xl { font-size: 20px; }
+    .fs-hero { font-size: 32px; letter-spacing: -0.02em; line-height: 1.1; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 13, 16, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; margin: 0; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--dim); margin: 2px 0 0; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      padding: 14px 14px calc(env(safe-area-inset-bottom, 0px) + 84px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 30;
+      background: rgba(11, 13, 16, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--dim);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 2px;
+      transition: color 0.15s ease;
+    }
+    .nav-btn.active { color: var(--ink); font-weight: 600; }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-elevated {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0;
+    }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 6px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-start { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .flex-1 { flex: 1; min-width: 0; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge-ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
+    .badge-warn { background: rgba(251, 191, 36, 0.14); color: var(--warn); border-color: rgba(251, 191, 36, 0.35); }
+    .badge-danger { background: rgba(248, 113, 113, 0.14); color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
+    .badge-info { background: rgba(96, 165, 250, 0.14); color: var(--info); border-color: rgba(96, 165, 250, 0.35); }
+
+    /* Buttons */
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 9px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
+    .btn-full { width: 100%; }
+    .btn-primary { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+    .btn-ok { background: var(--ok); color: var(--canvas); border-color: var(--ok); }
+    .btn-info { background: var(--info); color: var(--canvas); border-color: var(--info); }
+    .btn-danger-outline { background: var(--canvas); color: var(--danger); border-color: rgba(248, 113, 113, 0.45); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 4px 6px; }
+    .btn-card {
+      text-align: left;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 12px;
+      width: 100%;
+    }
+    .btn-card.selected {
+      background: var(--ink);
+      color: var(--canvas);
+      border-color: var(--ink);
+    }
+    .btn-card.selected .text-dim, .btn-card.selected .text-muted { color: rgba(11, 13, 16, 0.72); }
+
+    /* Inputs */
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--info); }
+    .input-lg { font-size: 18px; font-weight: 700; }
+    .textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; resize: vertical; }
+
+    /* Checkbox */
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .flat-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid #3B4657;
+      border-radius: 6px;
+      background: var(--canvas);
+      flex-shrink: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+    }
+    .flat-check:checked { background: var(--ok); border-color: var(--ok); }
+    .flat-check:checked::after {
+      content: "";
+      width: 5px;
+      height: 9px;
+      border: solid var(--canvas);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      margin-bottom: 2px;
+    }
+
+    /* Progress & Money Map */
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-fill { height: 100%; transition: width 0.2s ease; }
+    .money-map-bar {
+      width: 100%;
+      height: 14px;
+      border-radius: 8px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+    }
+    .legend-wrap { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+    /* Horizontal scroll strip */
+    .h-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .h-scroll-item { flex-shrink: 0; width: 175px; }
+
+    /* Details / Accordions */
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    details.inline-details {
+      background: var(--canvas);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "▾"; color: var(--dim); font-size: 12px; }
+    details[open] > summary::after { content: "▴"; }
+
+    /* Lists */
+    .list-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .list-item:first-child { padding-top: 10px; }
+
+    /* Modal & Onboarding */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .overlay.hidden { display: none; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 18px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    }
+    .onboarding-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--canvas);
+      display: flex;
+      justify-content: center;
+      overflow-y: auto;
+    }
+    .onboarding-overlay.hidden { display: none; }
+    .onboarding-inner {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      padding: 28px 18px calc(env(safe-area-inset-bottom, 0px) + 28px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: var(--ink);
+      color: var(--canvas);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      max-width: 90%;
+      text-align: center;
+      pointer-events: none;
+    }
+    .toast.hidden { display: none; }
+
+    /* Pill filter bar */
+    .pill-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .pill {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pill.active { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+
+    .divider { height: 1px; background: var(--border); margin: 10px 0; }
+    .hidden { display: none !important; }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--info);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark">₱</div>
+        <div style="min-width:0;">
+          <h1 class="brand-title">PesoPilot <span class="text-dim" style="font-weight:500;font-size:11px;">v5.5.0</span></h1>
+          <p id="header-subtitle" class="brand-sub truncate"></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-undo" class="btn btn-sm" type="button">Undo</button>
+        <button id="btn-header-backup" class="btn btn-sm" type="button">Backup</button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content"></main>
+
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" data-tab="home" class="nav-btn active">
+        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" data-tab="router" class="nav-btn">
+        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+        <span>Router</span>
+      </button>
+      <button type="button" data-tab="radar" class="nav-btn">
+        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span>Radar</span>
+      </button>
+      <button type="button" data-tab="pots" class="nav-btn">
+        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        <span>Pots</span>
+      </button>
+      <button type="button" data-tab="tools" class="nav-btn">
+        <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        <span>Tools</span>
+      </button>
+    </nav>
+
+    <div id="modal-overlay" class="overlay hidden">
+      <div id="modal-sheet" class="modal-sheet"></div>
+    </div>
+
+    <div id="onboarding-overlay" class="onboarding-overlay hidden">
+      <div id="onboarding-content" class="onboarding-inner"></div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS, ESCAPING & LOCAL DATE HELPERS
+    // =========================================================================
+    const STORAGE_KEY = 'pesopilot_v5_state';
+    const LEGACY_KEY = 'pesopilot_v4_state';
+    const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const WALLET_ROLES = ['Untouchable Shield', 'Weekly Operating', 'Treat Yourself', 'Debt / Buffer'];
+    const TX_TYPES = [
+      'INCOME', 'BILL_PAYMENT', 'CC_PAYMENT', 'TRANSFER',
+      'ADJUSTMENT', 'ENVELOPE_SPEND', 'FUND_ALLOCATION', 'EVENT_SPEND', 'RECONCILIATION'
+    ];
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function round2(n) {
+      return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
+    function php(val) {
+      const n = Number(val) || 0;
+      const abs = Math.abs(n);
+      return (n < 0 ? '-₱' : '₱') + abs.toLocaleString('en-PH', {
+        minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function clampDayToMonth(year, monthIndex, day) {
+      const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+      return Math.min(lastDay, Math.max(1, Number(day) || 1));
+    }
+
+    function dateToLocalISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseLocalISO(iso) {
+      const [y, m, d] = String(iso || todayISO()).split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function todayDate() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function todayISO() {
+      return dateToLocalISO(todayDate());
+    }
+
+    function addDays(dateObj, days) {
+      return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + days);
+    }
+
+    function diffDays(a, b) {
+      const d1 = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+      const d2 = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+      return Math.round((d1 - d2) / 86400000);
+    }
+
+    function formatShortDate(isoOrDate) {
+      const d = isoOrDate instanceof Date ? isoOrDate : parseLocalISO(isoOrDate);
+      return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+    }
+
+    function scheduleLabel(stream) {
+      if (stream.scheduleType === 'weekly') return `Every ${WEEKDAYS[Number(stream.weekday) || 0]}`;
+      if (stream.scheduleType === 'monthly') return `Monthly on day ${stream.dayOfMonth || 1}`;
+      return 'Sporadic / Variable';
+    }
+
+    // =========================================================================
+    // 2. PRESETS & STATE MIGRATION
+    // =========================================================================
+    function getBlankState(name) {
+      const today = todayISO();
+      return {
+        version: '5.5.0',
+        onboarded: true,
+        profile: { name: (name || 'Friend').trim() || 'Friend' },
+        wallets: [
+          { id: 'w_shield', name: 'Main Shield Bank', balance: 0, role: 'Untouchable Shield' },
+          { id: 'w_ops', name: 'Daily E-Wallet', balance: 0, role: 'Weekly Operating' },
+          { id: 'w_treat', name: 'Treat Wallet', balance: 0, role: 'Treat Yourself' },
+        ],
+        incomeStreams: [
+          { id: 'inc_main', name: 'Primary Salary', amount: 0, scheduleType: 'monthly', dayOfMonth: 15, targetWallet: 'w_shield', sporadic: false, settledPeriods: [], lastLoggedDate: null }
+        ],
+        bills: [],
+        debts: [],
+        sinkingFunds: [],
+        envelopes: [
+          { id: 'env_groceries', name: 'Groceries', budget: 3000, spent: 0, quickStep: 500 },
+          { id: 'env_treat', name: 'Treat Yourself', budget: 1500, spent: 0, quickStep: 300 },
+        ],
+        eventPots: [],
+        archivedEvents: [],
+        transactions: [
+          { id: 'tx_init_' + Date.now(), date: today, type: 'RECONCILIATION', title: 'Workspace started blank', amount: 0, wallet: 'System' }
+        ],
+        snoozedCheckIns: {},
+        ui: {
+          activeTab: 'home',
+          dryWeek: false,
+          includePaydaysInRunway: true,
+          notificationsEnabled: false,
+          selectedIncomeId: 'inc_main',
+          routerAmount: 0,
+          routerDepositWallet: 'w_shield',
+          pendingCheckInId: null,
+          pendingCheckInPeriod: null,
+          routerPlan: null,
+          txFilter: 'ALL',
+        }
+      };
+    }
+
+    function migrateAndNormalize(parsed) {
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.wallets)) return null;
+      const today = todayISO();
+      const s = { ...parsed };
+      s.version = '5.5.0';
+      s.onboarded = s.onboarded !== false;
+      s.profile = s.profile && typeof s.profile === 'object' ? { name: String(s.profile.name || 'Friend') } : { name: 'Friend' };
+
+      s.wallets = s.wallets.map(w => ({
+        id: String(w.id || 'w_' + Math.random().toString(36).slice(2, 7)),
+        name: String(w.name || 'Wallet'),
+        balance: round2(Number(w.balance) || 0),
+        role: WALLET_ROLES.includes(w.role) ? w.role : 'Weekly Operating'
+      }));
+
+      s.incomeStreams = (Array.isArray(s.incomeStreams) ? s.incomeStreams : []).map(inc => {
+        let scheduleType = inc.scheduleType;
+        let weekday = inc.weekday;
+        let dayOfMonth = inc.dayOfMonth;
+        if (!scheduleType) {
+          const txt = String(inc.schedule || '').toLowerCase();
+          if (inc.sporadic || txt.includes('sporadic')) {
+            scheduleType = 'sporadic';
+          } else if (txt.includes('month') || /\b(\d{1,2})(st|nd|rd|th)\b/.test(txt)) {
+            scheduleType = 'monthly';
+            const m = txt.match(/(\d{1,2})/);
+            dayOfMonth = m ? Math.min(31, Math.max(1, Number(m[1]))) : 15;
+          } else {
+            const idx = WEEKDAYS.findIndex(d => txt.includes(d.toLowerCase()));
+            if (idx >= 0) {
+              scheduleType = 'weekly';
+              weekday = idx;
+            } else {
+              scheduleType = inc.cadence === 'monthly' ? 'monthly' : 'weekly';
+              weekday = typeof weekday === 'number' ? weekday : 2;
+              dayOfMonth = typeof dayOfMonth === 'number' ? dayOfMonth : 15;
+            }
+          }
+        }
+        return {
+          id: String(inc.id || 'inc_' + Math.random().toString(36).slice(2, 7)),
+          name: String(inc.name || 'Income'),
+          amount: round2(Number(inc.amount) || 0),
+          scheduleType,
+          weekday: scheduleType === 'weekly' ? Math.min(6, Math.max(0, Number(weekday ?? 2))) : undefined,
+          dayOfMonth: scheduleType === 'monthly' ? Math.min(31, Math.max(1, Number(dayOfMonth ?? 15))) : undefined,
+          targetWallet: String(inc.targetWallet || (s.wallets[0] && s.wallets[0].id) || ''),
+          sporadic: scheduleType === 'sporadic' || Boolean(inc.sporadic),
+          settledPeriods: Array.isArray(inc.settledPeriods) ? inc.settledPeriods.map(String) : [],
+          lastLoggedDate: inc.lastLoggedDate ? String(inc.lastLoggedDate) : null,
+        };
+      });
+
+      s.bills = (Array.isArray(s.bills) ? s.bills : []).map(b => ({
+        id: String(b.id || 'b_' + Math.random().toString(36).slice(2, 7)),
+        name: String(b.name || 'Bill'),
+        amount: round2(Number(b.amount) || 0),
+        dueDay: Math.min(31, Math.max(1, Number(b.dueDay) || 1)),
+        remainingPayments: (b.remainingPayments === null || b.remainingPayments === undefined || b.remainingPayments === '') ? null : Math.max(0, parseInt(b.remainingPayments, 10) || 0),
+        start: b.start || today,
+        paidThrough: b.paidThrough || null,
+        retired: Boolean(b.retired),
+        note: String(b.note || '')
+      }));
+
+      s.debts = (Array.isArray(s.debts) ? s.debts : []).map(d => ({
+        id: String(d.id || 'd_' + Math.random().toString(36).slice(2, 7)),
+        name: String(d.name || 'Debt'),
+        balance: round2(Math.max(0, Number(d.balance) || 0)),
+        original: round2(Math.max(Number(d.original) || 0, Number(d.balance) || 0)),
+        highInterest: Boolean(d.highInterest),
+        isCC: Boolean(d.isCC),
+        dueDay: d.isCC ? Math.min(31, Math.max(1, Number(d.dueDay) || 29)) : (d.dueDay ? Math.min(31, Math.max(1, Number(d.dueDay))) : null),
+        statementBalance: round2(Math.max(0, Number(d.statementBalance) || 0)),
+        minimumDue: round2(Math.max(0, Number(d.minimumDue) || 0)),
+        paymentsMade: round2(Math.max(0, Number(d.paymentsMade) || 0)),
+        start: d.start || today,
+        paidThrough: d.paidThrough || null,
+        note: String(d.note || '')
+      }));
+
+      s.sinkingFunds = (Array.isArray(s.sinkingFunds) ? s.sinkingFunds : []).map(f => ({
+        id: String(f.id || 'sf_' + Math.random().toString(36).slice(2, 7)),
+        name: String(f.name || 'Fund'),
+        saved: round2(Math.max(0, Number(f.saved) || 0)),
+        goal: round2(Math.max(0, Number(f.goal) || 0)),
+        monthlyTarget: round2(Math.max(0, Number(f.monthlyTarget) || 0)),
+        note: String(f.note || '')
+      }));
+
+      s.envelopes = (Array.isArray(s.envelopes) ? s.envelopes : []).map(e => ({
+        id: String(e.id || 'env_' + Math.random().toString(36).slice(2, 7)),
+        name: String(e.name || 'Envelope'),
+        budget: round2(Math.max(0, Number(e.budget) || 0)),
+        spent: round2(Math.max(0, Number(e.spent) || 0)),
+        quickStep: round2(Math.max(1, Number(e.quickStep) || 500))
+      }));
+
+      s.eventPots = (Array.isArray(s.eventPots) ? s.eventPots : []).map(p => ({
+        id: String(p.id || 'ev_' + Math.random().toString(36).slice(2, 7)),
+        name: String(p.name || 'Event'),
+        date: String(p.date || today),
+        planned: round2(Math.max(0, Number(p.planned) || 0)),
+        spent: round2(Math.max(0, Number(p.spent) || 0)),
+        sourceType: p.sourceType === 'cc' ? 'cc' : 'wallet',
+        sourceId: String(p.sourceId || (s.wallets[0] && s.wallets[0].id) || '')
+      }));
+
+      s.archivedEvents = Array.isArray(s.archivedEvents) ? s.archivedEvents : [];
+      s.transactions = (Array.isArray(s.transactions) ? s.transactions : []).slice(0, 500).map(t => ({
+        id: String(t.id || 'tx_' + Math.random().toString(36).slice(2, 7)),
+        date: String(t.date || today),
+        type: String(t.type || t.kind || 'ADJUSTMENT').toUpperCase(),
+        title: String(t.title || 'Transaction'),
+        amount: round2(Number(t.amount) || 0),
+        wallet: String(t.wallet || 'System'),
+        note: String(t.note || '')
+      }));
+
+      s.snoozedCheckIns = s.snoozedCheckIns && typeof s.snoozedCheckIns === 'object' ? s.snoozedCheckIns : {};
+      const validTabs = ['home', 'router', 'radar', 'pots', 'tools'];
+      s.ui = {
+        activeTab: validTabs.includes(s.ui?.activeTab) ? s.ui.activeTab : 'home',
+        dryWeek: Boolean(s.ui?.dryWeek),
+        includePaydaysInRunway: s.ui?.includePaydaysInRunway !== false,
+        notificationsEnabled: Boolean(s.ui?.notificationsEnabled),
+        selectedIncomeId: s.ui?.selectedIncomeId || (s.incomeStreams[0] && s.incomeStreams[0].id) || null,
+        routerAmount: Number(s.ui?.routerAmount) || 0,
+        routerDepositWallet: s.ui?.routerDepositWallet || (s.wallets[0] && s.wallets[0].id) || '',
+        pendingCheckInId: s.ui?.pendingCheckInId || null,
+        pendingCheckInPeriod: s.ui?.pendingCheckInPeriod || null,
+        routerPlan: s.ui?.routerPlan || null,
+        txFilter: s.ui?.txFilter || 'ALL',
+      };
+      return s;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+        if (!raw) return null;
+        return migrateAndNormalize(JSON.parse(raw));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const undoStack = [];
+    let lastSnapshot = null;
+
+    function snapshotData() {
+      return JSON.stringify({ ...state, ui: undefined });
+    }
+
+    function saveState() {
+      if (!state) return;
+      const nowSnap = snapshotData();
+      if (lastSnapshot && nowSnap !== lastSnapshot) {
+        undoStack.push(lastSnapshot);
+        if (undoStack.length > 20) undoStack.shift();
+      }
+      lastSnapshot = nowSnap;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage full or unavailable');
+      }
+    }
+
+    function undo() {
+      if (!undoStack.length) return showToast('Nothing to undo');
+      const keepUi = state.ui;
+      state = migrateAndNormalize(JSON.parse(undoStack.pop()));
+      state.ui = { ...keepUi, routerPlan: null, pendingCheckInId: null, pendingCheckInPeriod: null };
+      lastSnapshot = snapshotData();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      closeModal();
+      showToast('Undone');
+      render();
+    }
+
+    let state = loadState();
+    if (state) lastSnapshot = snapshotData();
+
+    // =========================================================================
+    // 3. FINANCIAL ENGINE: DATES, OVERDUE BILLS, CC STATEMENTS, PAYDAYS
+    // =========================================================================
+    function getWallet(id) {
+      return (state.wallets || []).find(w => w.id === id) || null;
+    }
+
+    function getWalletName(id) {
+      const w = getWallet(id);
+      return w ? w.name : 'Wallet';
+    }
+
+    function totalCash() {
+      return round2((state.wallets || []).reduce((s, w) => s + (Number(w.balance) || 0), 0));
+    }
+
+    function roleCash(role) {
+      return round2((state.wallets || []).filter(w => w.role === role).reduce((s, w) => s + (Number(w.balance) || 0), 0));
+    }
+
+    function fundsHeld() {
+      return round2((state.sinkingFunds || []).reduce((s, f) => s + (Number(f.saved) || 0), 0));
+    }
+
+    function remainingEnvelopes() {
+      return round2((state.envelopes || []).reduce((s, e) => s + Math.max(0, (Number(e.budget) || 0) - (Number(e.spent) || 0)), 0));
+    }
+
+    function eventPotsReservedFromCash() {
+      return round2((state.eventPots || [])
+        .filter(p => p.sourceType === 'wallet')
+        .reduce((s, p) => s + Math.max(0, (Number(p.planned) || 0) - (Number(p.spent) || 0)), 0));
+    }
+
+    function nextDueDateForItem(item) {
+      const baseISO = item.paidThrough || item.start || todayISO();
+      const baseDate = parseLocalISO(baseISO);
+      let y = baseDate.getFullYear();
+      let m = baseDate.getMonth();
+      const targetDay = Number(item.dueDay) || 1;
+      for (let i = 0; i < 24; i++) {
+        const d = new Date(y, m, clampDayToMonth(y, m, targetDay));
+        const iso = dateToLocalISO(d);
+        if (item.paidThrough ? iso > baseISO : iso >= baseISO) return d;
+        m += 1;
+        if (m > 11) { m = 0; y += 1; }
+      }
+      return new Date(y, m, clampDayToMonth(y, m, targetDay));
+    }
+
+    function getDaysUntilDue(item) {
+      return diffDays(nextDueDateForItem(item), todayDate());
+    }
+
+    function isPaidThisMonth(item) {
+      return Boolean(item.paidThrough && item.paidThrough.slice(0, 7) >= todayISO().slice(0, 7));
+    }
+
+    function ccObligation(debt) {
+      return round2(Math.max(0, debt.statementBalance > 0 ? debt.statementBalance - (Number(debt.paymentsMade) || 0) : debt.balance));
+    }
+
+    function opsWallet() { return state.wallets.find(w => w.role === 'Weekly Operating') || state.wallets[0]; }
+    function billDates(b, days) {
+      const out = [], end = addDays(todayDate(), days);
+      let d = nextDueDateForItem(b), n = b.remainingPayments ?? 99;
+      while (n-- > 0 && d <= end && out.length < 36) {
+        out.push(d);
+        const x = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+        d = new Date(x.getFullYear(), x.getMonth(), clampDayToMonth(x.getFullYear(), x.getMonth(), b.dueDay));
+      }
+      return out;
+    }
+    function payDebt(d, amt, w) {
+      const pay = round2(Math.min(amt, Math.max(d.balance, d.isCC ? ccObligation(d) : 0)));
+      if (pay <= 0) return 0;
+      if (w) w.balance = round2(w.balance - pay);
+      d.balance = round2(Math.max(0, d.balance - pay));
+      if (d.isCC && d.dueDay) {
+        const due = dateToLocalISO(nextDueDateForItem(d));
+        if (d.statementBalance > 0) {
+          d.paymentsMade = round2(d.paymentsMade + pay);
+          if (d.paymentsMade >= d.statementBalance) { d.paidThrough = due; d.statementBalance = d.paymentsMade = d.minimumDue = 0; }
+        } else if (!d.balance) d.paidThrough = due;
+      }
+      return pay;
+    }
+    function settleKey(inc) {
+      const span = inc.scheduleType === 'weekly' ? 3 : inc.scheduleType === 'monthly' ? 7 : 0;
+      for (let i = 0; i <= span; i++) for (const o of [-i, i]) {
+        const d = addDays(todayDate(), o), iso = dateToLocalISO(d);
+        const hit = inc.scheduleType === 'weekly' ? d.getDay() === Number(inc.weekday) : d.getDate() === clampDayToMonth(d.getFullYear(), d.getMonth(), inc.dayOfMonth);
+        if (span && hit && !inc.settledPeriods.includes(iso)) return iso;
+      }
+      return todayISO();
+    }
+
+    function upcomingObligations(days = 14) {
+      const list = [];
+      for (const b of (state.bills || [])) {
+        if (b.retired || Number(b.amount) <= 0) continue;
+        for (const due of billDates(b, days)) { const dUntil = diffDays(due, todayDate());
+        if (dUntil <= days) {
+          list.push({
+            kind: 'bill',
+            id: b.id,
+            name: b.name,
+            amount: round2(b.amount),
+            dueDate: dateToLocalISO(due),
+            dueLabel: formatShortDate(due),
+            daysUntil: dUntil }); } } } for (const d of (state.debts || [])) {
+        if (!d.isCC || !d.dueDay) continue;
+        const ob = ccObligation(d);
+        if (ob <= 0) continue;
+        const due = nextDueDateForItem(d);
+        const dUntil = diffDays(due, todayDate());
+        if (dUntil <= days) {
+          list.push({
+            kind: 'cc',
+            id: d.id,
+            name: d.name + (d.statementBalance > 0 ? ' (Statement)' : ''),
+            amount: ob,
+            dueDate: dateToLocalISO(due),
+            dueLabel: formatShortDate(due),
+            daysUntil: dUntil
+          });
+        }
+      }
+      return list.sort((a, b) => a.daysUntil - b.daysUntil);
+    }
+
+    // Generate expected income occurrences in [today, today + days] excluding settledPeriods
+    function upcomingPaydays(days = 30) {
+      const start = todayDate();
+      const end = addDays(start, days);
+      const events = [];
+
+      for (const inc of (state.incomeStreams || [])) {
+        if (state.ui.dryWeek && inc.sporadic) continue;
+        if (Number(inc.amount) <= 0) continue;
+        const settled = new Set(inc.settledPeriods || []);
+
+        if (inc.scheduleType === 'weekly') {
+          const targetWeekday = Number(inc.weekday);
+          for (let offset = 0; offset <= days; offset++) {
+            const d = addDays(start, offset);
+            if (d.getDay() === targetWeekday) {
+              const iso = dateToLocalISO(d);
+              if (!settled.has(iso)) {
+                events.push({
+                  id: inc.id,
+                  name: inc.name,
+                  amount: round2(inc.amount),
+                  date: iso,
+                  dateLabel: formatShortDate(d),
+                  daysUntil: offset,
+                  periodKey: iso,
+                  targetWallet: inc.targetWallet
+                });
+              }
+            }
+          }
+        } else if (inc.scheduleType === 'monthly') {
+          const dom = Number(inc.dayOfMonth) || 15;
+          for (let mOff = 0; mOff <= 2; mOff++) {
+            const probe = new Date(start.getFullYear(), start.getMonth() + mOff, 1);
+            const d = new Date(probe.getFullYear(), probe.getMonth(), clampDayToMonth(probe.getFullYear(), probe.getMonth(), dom));
+            const offset = diffDays(d, start);
+            if (offset >= 0 && offset <= days && d <= end) {
+              const iso = dateToLocalISO(d);
+              if (!settled.has(iso)) {
+                events.push({
+                  id: inc.id,
+                  name: inc.name,
+                  amount: round2(inc.amount),
+                  date: iso,
+                  dateLabel: formatShortDate(d),
+                  daysUntil: offset,
+                  periodKey: iso,
+                  targetWallet: inc.targetWallet
+                });
+              }
+            }
+          }
+        }
+      }
+      return events.sort((a, b) => a.daysUntil - b.daysUntil);
+    }
+
+    // Active Check-In Banner (Non-destructive: does NOT dismiss on "Yes, Route It")
+    function getActiveCheckIn() {
+      const today = todayISO();
+      const todayPaydays = upcomingPaydays(0);
+      for (const p of todayPaydays) {
+        const key = `inc_${p.id}_${p.periodKey}`;
+        if (state.snoozedCheckIns[key] === today) continue;
+        return {
+          key,
+          kind: 'income',
+          streamId: p.id,
+          periodKey: p.periodKey,
+          amount: p.amount,
+          targetWallet: p.targetWallet,
+          title: `Did ${p.name} (${php(p.amount)}) arrive today?`,
+          sub: `Expected ${p.dateLabel} into ${getWalletName(p.targetWallet)}.`
+        };
+      }
+      const dueSoon = upcomingObligations(1);
+      for (const ob of dueSoon) {
+        const key = `ob_${ob.kind}_${ob.id}_${ob.dueDate}`;
+        if (state.snoozedCheckIns[key] === today) continue;
+        return {
+          key,
+          kind: ob.kind,
+          itemId: ob.id,
+          title: ob.daysUntil < 0 ? `${ob.name} is overdue` : `${ob.name} due ${ob.daysUntil === 0 ? 'today' : 'tomorrow'}`,
+          sub: `Amount: ${php(ob.amount)} • Due ${ob.dueLabel}`
+        };
+      }
+      return null;
+    }
+
+    function computeMetrics() {
+      const cash = totalCash();
+      const shield = round2(roleCash('Untouchable Shield') + roleCash('Debt / Buffer'));
+      const up14 = upcomingObligations(14);
+      const bills14 = round2(up14.filter(x => x.kind === 'bill').reduce((s, x) => s + x.amount, 0));
+      const cc14 = round2(up14.filter(x => x.kind === 'cc').reduce((s, x) => s + x.amount, 0));
+      const up14Total = round2(bills14 + cc14);
+      const envRem = remainingEnvelopes();
+      const reservedEvents = eventPotsReservedFromCash();
+      const funds = fundsHeld();
+
+      const safeToSpend = round2(cash - bills14 - cc14 - envRem - reservedEvents - funds);
+      const totalDebt = round2((state.debts || []).reduce((s, d) => s + (Number(d.balance) || 0), 0));
+      const netWorth = round2(cash - totalDebt);
+
+      const up30Total = round2(upcomingObligations(30).reduce((s, x) => s + x.amount, 0));
+      const monthlyBurn = Math.max(1, up30Total + (state.envelopes || []).reduce((s, e) => s + (Number(e.budget) || 0) * 30 / 7, 0));
+      const billSafeDays = Math.min(90, Math.max(0, Math.round((Math.max(0, cash - reservedEvents - funds) / monthlyBurn) * 30)));
+
+      return { cash, shield, up14, bills14, cc14, up14Total, envRem, reservedEvents, funds, safeToSpend, totalDebt, netWorth, billSafeDays };
+    }
+
+    function logTx(type, title, amount, wallet, note = '') {
+      state.transactions.unshift({
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        date: todayISO(),
+        type,
+        title,
+        amount: round2(amount),
+        wallet: wallet || 'System',
+        note: String(note || '')
+      });
+      if (state.transactions.length > 500) state.transactions = state.transactions.slice(0, 500);
+    }
+
+    // =========================================================================
+    // 4. UI HELPERS: TOAST, MODAL, ONBOARDING
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function openModal(html) {
+      const ov = document.getElementById('modal-overlay');
+      const sh = document.getElementById('modal-sheet');
+      sh.innerHTML = html;
+      ov.classList.remove('hidden');
+      ov.onclick = (e) => { if (e.target === ov) closeModal(); };
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function showOnboarding() {
+      const ov = document.getElementById('onboarding-overlay'), nav = document.getElementById('bottom-nav');
+      const box = document.getElementById('onboarding-content');
+      const $ = id => document.getElementById(id);
+      const num = v => round2(Math.max(0, parseFloat(String(v).replace(/[₱,\s]/g, '')) || 0));
+      const field = (label, html) => `<div class="field"><label>${label}</label>${html}</div>`;
+      const inp = (id, ph, mode = 'text') => `<input id="${id}" class="input" inputmode="${mode}" placeholder="${ph}" />`;
+      const area = (id, ph) => `<textarea id="${id}" class="textarea" rows="3" placeholder="${ph}"></textarea>`;
+      const accounts = [['Savings for bills', 'Untouchable Shield'], ['Everyday spending', 'Weekly Operating'], ['Fun money', 'Treat Yourself']];
+      const done = msg => { ov.classList.add('hidden'); nav.classList.remove('hidden'); saveState(); showToast(msg); render(); };
+      ov.classList.remove('hidden'); nav.classList.add('hidden');
+      box.innerHTML = `<div class="stack">
+        <h1 style="margin:0;font-size:24px;">Set up PesoPilot</h1>
+        <p class="text-muted fs-sm">Your numbers stay in this browser. Nothing is sent anywhere. You can change everything later.</p>
+        ${field('Your first name', inp('ob-name', 'Name'))}
+        ${accounts.map((a, i) => field(a[0] + ': account name and balance', `<div class="grid-2">${inp('ob-w' + i, 'e.g. GCash')}${inp('ob-b' + i, '0', 'decimal')}</div>`)).join('')}
+        ${field('Main income: name and amount per payday', `<div class="grid-2">${inp('ob-in', 'e.g. Salary')}${inp('ob-ia', '0', 'decimal')}</div>`)}
+        ${field('How often?', `<select id="ob-it" class="select"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="sporadic">Irregular</option></select>`)}
+        ${field('Payday: day of month (1–31), or weekday if weekly', inp('ob-id', '15 or Friday'))}
+        ${field('Bills, one per line: name amount due-day', area('ob-bills', 'Electricity 2500 28'))}
+        ${field('Debts, one per line: name balance', area('ob-debts', 'Personal loan 12000'))}
+        ${field('Weekly budgets, one per line: name amount', area('ob-envs', 'Groceries 1500'))}
+        <button id="ob-go" class="btn btn-ok btn-full" type="button">Start using PesoPilot</button>
+        ${field('Or restore a backup file', '<input id="ob-file" type="file" accept=".json,application/json" />')}
+        ${state ? '<button id="ob-cancel" class="btn btn-ghost btn-full" type="button">Cancel and keep current data</button>' : ''}
+      </div>`;
+      $('ob-go').onclick = () => {
+        const next = getBlankState($('ob-name').value.trim());
+        next.wallets = accounts.map((a, i) => ({ id: 'w' + i, name: $('ob-w' + i).value.trim() || a[0], balance: num($('ob-b' + i).value), role: a[1] }));
+        const type = $('ob-it').value, day = $('ob-id').value.trim();
+        const wd = WEEKDAYS.findIndex(d => day && d.toLowerCase().startsWith(day.toLowerCase()));
+        const dom = parseInt(day, 10);
+        const amount = num($('ob-ia').value);
+        if (amount && type === 'weekly' && wd < 0) return showToast('Type the payday weekday, e.g. Friday');
+        if (amount && type === 'monthly' && !(dom >= 1 && dom <= 31)) return showToast('Type the payday date, 1 to 31');
+        next.incomeStreams = amount ? [{ id: 'inc_main', name: $('ob-in').value.trim() || 'Income', amount, scheduleType: type, weekday: wd, dayOfMonth: dom, targetWallet: 'w0', sporadic: type === 'sporadic', settledPeriods: [] }] : [];
+        const bad = [];
+        const lines = (id, re, make) => $(id).value.split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => { const m = l.match(re); if (!m) bad.push(l); return m && make(m, i); }).filter(Boolean);
+        const two = /^(.+?)\s+₱?([\d,]+(?:\.\d+)?)$/;
+        next.bills = lines('ob-bills', /^(.+?)\s+₱?([\d,]+(?:\.\d+)?)\s+(\d{1,2})$/, (m, i) => ({ id: 'b' + i, name: m[1], amount: num(m[2]), dueDay: Number(m[3]) }));
+        next.debts = lines('ob-debts', two, (m, i) => ({ id: 'd' + i, name: m[1], balance: num(m[2]) }));
+        next.envelopes = lines('ob-envs', two, (m, i) => ({ id: 'e' + i, name: m[1], budget: num(m[2]) }));
+        if (bad.length) return showToast('Check this line: ' + bad[0]);
+        next.ui.selectedIncomeId = 'inc_main'; next.ui.routerDepositWallet = 'w0';
+        next.transactions = [];
+        if (state) undoStack.push(snapshotData());
+        state = migrateAndNormalize(next); lastSnapshot = null;
+        done(`Welcome, ${state.profile.name}`);
+      };
+      $('ob-file').onchange = async e => {
+        try {
+          const data = migrateAndNormalize(JSON.parse(await e.target.files[0].text()));
+          if (!data || !data.wallets.length) throw new Error();
+          state = data; done('Backup restored');
+        } catch (err) { showToast('That file is not a PesoPilot backup'); }
+      };
+      if ($('ob-cancel')) $('ob-cancel').onclick = () => { ov.classList.add('hidden'); nav.classList.remove('hidden'); };
+    }
+
+    // =========================================================================
+    // 5. SMART ADVISOR FEED (Deterministic, reads live state)
+    // =========================================================================
+    function getAdvisorCards(m) {
+      const cards = [];
+      if (m.up14.length > 0 && m.shield < m.up14Total + m.funds) {
+        const gap = round2(m.up14Total + m.funds - m.shield);
+        const first = m.up14[0];
+        cards.push({
+          tone: 'danger',
+          tag: 'Shield Gap',
+          title: `Shield + Buffer short by ${php(gap)}`,
+          body: `${first.name} (${php(first.amount)}) is ${first.daysUntil < 0 ? 'overdue' : 'due ' + first.dueLabel}. Protect this plus ${php(m.funds)} earmarked funds before spending.`
+        });
+      } else {
+        cards.push({
+          tone: 'ok',
+          tag: 'Shield Covered',
+          title: `14-day obligations (${php(m.up14Total)}) covered`,
+          body: `Shield & Buffer wallets hold ${php(m.shield)} against ${php(m.funds)} in earmarked funds.`
+        });
+      }
+
+      if (state.ui.dryWeek) {
+        cards.push({
+          tone: 'warn',
+          tag: 'Dry-Week Simulation',
+          title: 'Sporadic income excluded from 30-day runway',
+          body: 'Stress-testing your month with sporadic income at ₱0. Hold extra debt prepayments until steady pay arrives.'
+        });
+      }
+
+      const hiDebt = (state.debts || []).find(d => d.highInterest && d.balance > 0);
+      if (hiDebt) {
+        const sug = m.safeToSpend >= 2000 && !state.ui.dryWeek
+          ? Math.min(hiDebt.balance, Math.floor((m.safeToSpend * 0.4) / 500) * 500 || 1000)
+          : 0;
+        cards.push({
+          tone: 'warn',
+          tag: 'High-Interest Debt',
+          title: `${hiDebt.name}: ${php(hiDebt.balance)} left`,
+          body: sug > 0
+            ? `After reserving bills, envelopes, events, and funds, you can safely send ${php(sug)} to ${hiDebt.name}.`
+            : `Keep cash liquid until your next confirmed payout clears upcoming bills.`
+        });
+      }
+      return cards.slice(0, 3);
+    }
+
+    // =========================================================================
+    // 6. MAIN RENDERER & 5 TABS
+    // =========================================================================
+    function render() {
+      if (!state || !state.onboarded) {
+        showOnboarding();
+        return;
+      }
+      document.getElementById('onboarding-overlay').classList.add('hidden');
+      document.getElementById('bottom-nav').classList.remove('hidden');
+
+      const week = dateToLocalISO(addDays(todayDate(), -((todayDate().getDay() + 6) % 7)));
+      if (state.weekStart !== week) {
+        if (state.weekStart) state.envelopes.forEach(e => e.spent = 0);
+        state.weekStart = week; saveState();
+      }
+      const now = todayDate();
+      document.getElementById('header-subtitle').textContent =
+        `${state.profile.name} · ${now.toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })}`;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === state.ui.activeTab);
+      });
+
+      const el = document.getElementById('main-content');
+      if (state.ui.activeTab === 'home') renderHome(el);
+      else if (state.ui.activeTab === 'router') renderRouter(el);
+      else if (state.ui.activeTab === 'radar') renderRadar(el);
+      else if (state.ui.activeTab === 'pots') renderPots(el);
+      else if (state.ui.activeTab === 'tools') renderTools(el);
+    }
+
+    // --- TAB 1: HOME ---
+    function renderHome(el) {
+      const m = computeMetrics();
+      const checkIn = getActiveCheckIn();
+      const advisors = getAdvisorCards(m);
+
+      const statusBadge = m.safeToSpend < 0
+        ? `<span class="badge badge-danger">Deficit</span>`
+        : m.safeToSpend < 3000
+          ? `<span class="badge badge-warn">Tight</span>`
+          : `<span class="badge badge-ok">Bill-Safe</span>`;
+
+      // Money Map
+      const parts = [
+        ['14d Bills/CC', m.up14Total, '#F87171'],
+        ['Envelopes', m.envRem, '#FBBF24'],
+        ['Events', m.reservedEvents, '#60A5FA'],
+        ['Funds', m.funds, '#A78BFA'],
+        ['Free', Math.max(0, m.safeToSpend), '#34D399']
+      ];
+      const mapTotal = parts.reduce((s, p) => s + p[1], 0) || 1;
+
+      // 30-day runway
+      const obs30 = upcomingObligations(30).map(o => ({ date: o.dueDate, days: o.daysUntil, label: o.daysUntil < 0 ? 'Overdue' : o.dueLabel, name: o.name, amount: -o.amount, kind: 'out' }));
+      const pays30 = state.ui.includePaydaysInRunway
+        ? upcomingPaydays(30).map(p => ({ date: p.date, days: p.daysUntil, label: p.dateLabel, name: `${p.name} (est.)`, amount: p.amount, kind: 'in' }))
+        : [];
+      const timeline = [...obs30, ...pays30].sort((a, b) => a.days - b.days || a.amount - b.amount);
+      let running = round2(m.cash - m.reservedEvents - m.funds - m.envRem);
+      const runwayRows = timeline.map(ev => {
+        running = round2(running + ev.amount);
+        return `
+          <div class="list-item" style="font-size:12px;">
+            <span class="${ev.days < 0 ? 'text-danger fw-600' : 'text-muted'}" style="width:58px;flex-shrink:0;">${escapeHtml(ev.label)}</span>
+            <span class="flex-1 truncate">${escapeHtml(ev.name)} <span class="num ${ev.kind === 'in' ? 'text-ok' : 'text-dim'}">${ev.kind === 'in' ? '+' : '−'}${php(Math.abs(ev.amount))}</span></span>
+            <strong class="num ${running < 0 ? 'text-danger' : 'text-ok'}">${php(running)}</strong>
+          </div>
+        `;
+      }).join('');
+
+      const nextPay = upcomingPaydays(14)[0];
+      const briefText = `You hold ${php(m.cash)} cash across ${state.wallets.length} wallets and ${php(m.totalDebt)} total debt (net ${php(m.netWorth)}). ${nextPay ? `Next expected payout: ${nextPay.name} (${php(nextPay.amount)}) on ${nextPay.dateLabel}.` : 'No scheduled paydays in the next 14 days.'}`;
+
+      el.innerHTML = `
+        ${checkIn ? `
+          <section class="card-elevated stack-sm" style="border-color:rgba(96,165,250,0.45);">
+            <div class="row">
+              <span class="badge badge-info">Check-In</span>
+              <span class="fs-xs text-dim">${checkIn.kind === 'income' ? 'Unconfirmed payout' : 'Action needed'}</span>
+            </div>
+            <div class="fw-700 fs-base">${escapeHtml(checkIn.title)}</div>
+            <div class="fs-xs text-muted">${escapeHtml(checkIn.sub)}</div>
+            <div class="grid-2" style="margin-top:4px;">
+              ${checkIn.kind === 'income'
+                ? `<button id="ci-yes" class="btn btn-ok btn-sm" type="button">Yes, Route It</button>`
+                : `<button id="ci-open-radar" class="btn btn-primary btn-sm" type="button">Open Radar</button>`}
+              <button id="ci-snooze" class="btn btn-sm" type="button">Not Yet / Snooze</button>
+            </div>
+          </section>
+        ` : ''}
+
+        <!-- Where Things Stand Brief -->
+        <section class="card stack-sm">
+          <div class="section-title">Where Things Stand</div>
+          <p style="margin:0;font-size:12px;color:var(--ink);line-height:1.5;" class="num">${escapeHtml(briefText)}</p>
+        </section>
+
+        <!-- Safe-to-Spend Hero -->
+        <section class="card stack">
+          <div class="row">
+            <span class="section-title">True Safe-to-Spend</span>
+            ${statusBadge}
+          </div>
+          <div class="fs-hero fw-700 num ${m.safeToSpend < 0 ? 'text-danger' : ''}">${php(m.safeToSpend)}</div>
+
+          <div>
+            <div class="money-map-bar" role="img" aria-label="Cash commitment breakdown">
+              ${parts.map(p => `<div style="width:${(p[1] / mapTotal) * 100}%;background:${p[2]};"></div>`).join('')}
+            </div>
+            <div class="legend-wrap num">
+              ${parts.map(p => `<span><span class="legend-dot" style="background:${p[2]};"></span>${escapeHtml(p[0])} ${php(p[1])}</span>`).join('')}
+            </div>
+          </div>
+
+          <details class="inline-details">
+            <summary>Exact Safe-to-Spend Math</summary>
+            <div class="stack-sm fs-xs num" style="margin-top:8px;">
+              <div class="row"><span class="text-muted">Total Cash (all wallets)</span><strong>${php(m.cash)}</strong></div>
+              <div class="row"><span class="text-muted">− Unpaid Bills due ≤14d</span><span class="text-danger">−${php(m.bills14)}</span></div>
+              <div class="row"><span class="text-muted">− Unpaid CC Obligations due ≤14d</span><span class="text-danger">−${php(m.cc14)}</span></div>
+              <div class="row"><span class="text-muted">− Remaining Weekly Envelopes</span><span class="text-warn">−${php(m.envRem)}</span></div>
+              <div class="row"><span class="text-muted">− Active Cash Event Pots</span><span class="text-info">−${php(m.reservedEvents)}</span></div>
+              <div class="row"><span class="text-muted">− Earmarked Sinking Funds</span><span style="color:#A78BFA;">−${php(m.funds)}</span></div>
+              <div class="divider"></div>
+              <div class="row"><strong>= True Safe-to-Spend</strong><strong class="${m.safeToSpend < 0 ? 'text-danger' : 'text-ok'}">${php(m.safeToSpend)}</strong></div>
+            </div>
+          </details>
+
+          <div>
+            <div class="row fs-xs" style="margin-bottom:5px;">
+              <span class="text-muted">Bill-Safe Days Meter</span>
+              <span class="fw-600 num">${m.billSafeDays} days</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${Math.min(100, Math.round((m.billSafeDays / 30) * 100))}%;background:${m.billSafeDays >= 21 ? 'var(--ok)' : m.billSafeDays >= 10 ? 'var(--warn)' : 'var(--danger)'};"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 30-Day Runway -->
+        <details ${running < 0 ? 'open' : ''}>
+          <summary>30-Day Runway: <span class="num ${running < 0 ? 'text-danger' : 'text-ok'}">${running < 0 ? 'short ' + php(Math.abs(running)) : php(running) + ' left'}</span></summary>
+          <div style="margin-top:10px;">
+            <label class="check-row" style="margin-bottom:8px;padding:8px 10px;">
+              <input id="toggle-inc-paydays" type="checkbox" class="flat-check" ${state.ui.includePaydaysInRunway ? 'checked' : ''} />
+              <span class="fs-xs">Include expected scheduled paydays (excludes already-logged periods)</span>
+            </label>
+            ${runwayRows || '<div class="fs-xs text-dim" style="padding:8px 0;">No bills or paydays in the next 30 days.</div>'}
+          </div>
+        </details>
+
+        <!-- Dry-Week Toggle -->
+        <label class="card check-row" style="margin:0;">
+          <div class="flex-1">
+            <div class="fw-600 fs-sm">Dry-week mode (no sporadic income)</div>
+            <div class="fs-xs text-dim">Stress-test runway without sporadic income</div>
+          </div>
+          <input id="toggle-dry-week" type="checkbox" class="flat-check" ${state.ui.dryWeek ? 'checked' : ''} />
+        </label>
+
+        <!-- Smart Advisor Feed -->
+        <div class="stack-sm">
+          <div class="section-head">
+            <h2 class="section-title">Smart Advisor</h2>
+            <span class="fs-xs text-dim">Rule-based · Offline</span>
+          </div>
+          ${advisors.map(a => `
+            <div class="card stack-sm">
+              <div class="row" style="justify-content:flex-start;">
+                <span style="width:7px;height:7px;border-radius:999px;background:var(--${a.tone});"></span>
+                <span class="fs-xs fw-600 text-muted">${escapeHtml(a.tag)}</span>
+              </div>
+              <div class="fw-600 fs-sm">${escapeHtml(a.title)}</div>
+              <div class="fs-xs text-muted">${escapeHtml(a.body)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Wallets Grid -->
+        <div class="stack-sm">
+          <div class="section-head">
+            <h2 class="section-title">Wallets</h2>
+            <button id="home-btn-transfer" class="btn btn-sm" type="button">Transfer</button>
+          </div>
+          <div class="grid-2">
+            ${state.wallets.map(w => `
+              <button type="button" data-edit-wallet="${escapeHtml(w.id)}" class="btn btn-card">
+                <span class="fs-xs text-muted">${escapeHtml(w.name)}</span>
+                <span class="fs-lg fw-700 num" style="margin:4px 0 2px;">${php(w.balance)}</span>
+                <span class="fs-xs text-dim truncate" style="width:100%;">${escapeHtml(w.role)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      const ciYes = document.getElementById('ci-yes');
+      if (ciYes) {
+        // Non-destructive: do NOT dismiss or snooze check-in before payout is actually committed!
+        ciYes.onclick = () => {
+          state.ui.selectedIncomeId = checkIn.streamId;
+          state.ui.routerAmount = checkIn.amount;
+          state.ui.routerDepositWallet = checkIn.targetWallet;
+          state.ui.pendingCheckInId = checkIn.streamId;
+          state.ui.pendingCheckInPeriod = checkIn.periodKey;
+          state.ui.routerPlan = null;
+          state.ui.activeTab = 'router';
+          saveState();
+          render();
+        };
+      }
+      const ciRadar = document.getElementById('ci-open-radar');
+      if (ciRadar) ciRadar.onclick = () => { state.ui.activeTab = 'radar'; saveState(); render(); };
+      const ciSnooze = document.getElementById('ci-snooze');
+      if (ciSnooze) {
+        ciSnooze.onclick = () => {
+          state.snoozedCheckIns[checkIn.key] = todayISO();
+          saveState();
+          showToast('Snoozed until tomorrow');
+          render();
+        };
+      }
+
+      document.getElementById('toggle-inc-paydays').onchange = (e) => {
+        state.ui.includePaydaysInRunway = e.target.checked;
+        saveState();
+        render();
+      };
+      document.getElementById('toggle-dry-week').onchange = (e) => {
+        state.ui.dryWeek = e.target.checked;
+        saveState();
+        render();
+      };
+      document.getElementById('home-btn-transfer').onclick = openTransferModal;
+      el.querySelectorAll('[data-edit-wallet]').forEach(btn => {
+        btn.onclick = () => openEditWalletModal(btn.dataset.editWallet);
+      });
+    }
+
+    function openEditWalletModal(id) {
+      const w = getWallet(id);
+      if (!w) return;
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Reconcile ${escapeHtml(w.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field">
+          <label>New Balance (PHP) · Current: <span class="num">${php(w.balance)}</span></label>
+          <input id="ew-bal" class="input input-lg num" type="number" step="0.01" inputmode="decimal" value="${escapeHtml(w.balance)}" />
+        </div>
+        <div class="field">
+          <label>Wallet Role</label>
+          <select id="ew-role" class="select">
+            ${WALLET_ROLES.map(r => `<option value="${escapeHtml(r)}" ${w.role === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Reason / Note (optional)</label>
+          <input id="ew-note" class="input" type="text" placeholder="e.g. Bank interest, cash recount" />
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="ew-save" class="btn btn-primary">Save Adjustment</button>
+        </div>
+      `);
+      document.getElementById('ew-role').closest('.field').insertAdjacentHTML('beforebegin', `<div class="field"><label>Name</label><input id="ew-name" class="input" value="${escapeHtml(w.name)}" /></div>`);
+      document.getElementById('modal-sheet').insertAdjacentHTML('beforeend', '<button type="button" id="ew-del" class="btn btn-danger-outline btn-full" style="margin-top:8px;">Delete wallet</button>');
+      document.getElementById('ew-del').onclick = () => {
+        if (w.balance !== 0 || state.wallets.length < 2) return showToast('Move the balance to zero first; keep at least one wallet');
+        state.wallets = state.wallets.filter(x => x !== w);
+        const to = state.wallets[0].id;
+        state.incomeStreams.forEach(i => { if (i.targetWallet === id) i.targetWallet = to; });
+        state.eventPots.forEach(p => { if (p.sourceType === 'wallet' && p.sourceId === id) p.sourceId = to; });
+        if (state.ui.routerDepositWallet === id) state.ui.routerDepositWallet = to;
+        state.ui.routerPlan = null;
+        saveState(); closeModal(); showToast('Wallet deleted'); render();
+      };
+      document.getElementById('ew-save').onclick = () => {
+        w.name = document.getElementById('ew-name').value.trim() || w.name;
+        const nextVal = parseFloat(document.getElementById('ew-bal').value);
+        if (!Number.isFinite(nextVal)) return showToast('Enter a valid balance');
+        const delta = round2(nextVal - w.balance);
+        w.balance = round2(nextVal);
+        w.role = document.getElementById('ew-role').value;
+        const note = document.getElementById('ew-note').value.trim();
+        logTx('ADJUSTMENT', `Adjusted ${w.name}`, delta, w.name, note || `New bal ${php(w.balance)}`);
+        saveState();
+        closeModal();
+        showToast(`${w.name} adjusted (${delta >= 0 ? '+' : ''}${php(delta)})`);
+        render();
+      };
+    }
+
+    function openTransferModal() {
+      if ((state.wallets || []).length < 2) return showToast('Add at least 2 wallets first');
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Transfer Between Wallets</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field">
+          <label>From Wallet</label>
+          <select id="tr-from" class="select">
+            ${state.wallets.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)} (${php(w.balance)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>To Wallet</label>
+          <select id="tr-to" class="select">
+            ${state.wallets.map((w, idx) => `<option value="${escapeHtml(w.id)}" ${idx === 1 ? 'selected' : ''}>${escapeHtml(w.name)} (${php(w.balance)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Amount (PHP)</label>
+          <input id="tr-amt" class="input input-lg num" type="number" step="0.01" inputmode="decimal" placeholder="1000" />
+        </div>
+        <div class="field">
+          <label>Note (optional)</label>
+          <input id="tr-note" class="input" type="text" placeholder="e.g. Set aside for rent" />
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="tr-save" class="btn btn-ok">Confirm Transfer</button>
+        </div>
+      `);
+      document.getElementById('tr-save').onclick = () => {
+        const fromId = document.getElementById('tr-from').value;
+        const toId = document.getElementById('tr-to').value;
+        const amt = round2(parseFloat(document.getElementById('tr-amt').value) || 0);
+        const note = document.getElementById('tr-note').value.trim();
+        if (fromId === toId) return showToast('Choose two different wallets');
+        if (amt <= 0) return showToast('Enter an amount > 0');
+        const fw = getWallet(fromId);
+        const tw = getWallet(toId);
+        if (!fw || !tw) return showToast('Invalid wallet');
+ if (amt > fw.balance) return showToast(`${fw.name} only has ${php(fw.balance)}`);
+        fw.balance = round2(fw.balance - amt);
+        tw.balance = round2(tw.balance + amt);
+        logTx('TRANSFER', `${fw.name} → ${tw.name}`, amt, `${fw.name} → ${tw.name}`, note);
+        saveState();
+        closeModal();
+        showToast(`Transferred ${php(amt)}`);
+        render();
+      };
+    }
+
+    // --- TAB 2: ROUTER (Strict Waterfall) ---
+    function renderRouter(el) {
+      const streams = state.incomeStreams || [];
+      const selected = streams.find(s => s.id === state.ui.selectedIncomeId) || streams[0];
+      if (selected && !state.ui.routerAmount) state.ui.routerAmount = selected.amount;
+      const plan = state.ui.routerPlan;
+
+      el.innerHTML = `
+        <div class="stack-sm">
+          <div class="section-head">
+            <h2 class="section-title">1. Pick Income Stream</h2>
+            ${state.ui.pendingCheckInId ? `<span class="badge badge-info">From Check-In</span>` : ''}
+          </div>
+          <div class="grid-2">
+            ${streams.map(s => {
+              const active = selected && s.id === selected.id;
+              return `
+                <button type="button" data-pick-inc="${escapeHtml(s.id)}" class="btn btn-card ${active ? 'selected' : ''}">
+                  <span class="fw-600 fs-sm truncate" style="width:100%;">${escapeHtml(s.name)}</span>
+                  <span class="fs-xs text-dim" style="margin-top:2px;">${escapeHtml(scheduleLabel(s))}</span>
+                  <span class="fs-sm fw-700 num" style="margin-top:6px;">${php(s.amount)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <section class="card stack-sm">
+          <div class="field">
+            <label>Exact Payout Received (PHP)</label>
+            <input id="rt-amount" class="input input-lg num" type="number" step="0.01" inputmode="decimal" value="${escapeHtml(state.ui.routerAmount || '')}" />
+          </div>
+          <div class="field">
+            <label>Deposit Wallet (Where money landed)</label>
+            <select id="rt-deposit" class="select">
+              ${state.wallets.map(w => `<option value="${escapeHtml(w.id)}" ${w.id === state.ui.routerDepositWallet ? 'selected' : ''}>${escapeHtml(w.name)} (${escapeHtml(w.role)})</option>`).join('')}
+            </select>
+          </div>
+          <button type="button" id="rt-build-plan" class="btn btn-ok btn-full">Generate Waterfall Checklist</button>
+        </section>
+
+        ${plan ? `
+          <section class="card stack">
+            <div class="row">
+              <div>
+                <div class="fw-700 fs-base">Waterfall Checklist</div>
+                <div class="fs-xs text-dim">${escapeHtml(plan.sourceName)} · ${php(plan.amount)}</div>
+              </div>
+              <span class="badge">${plan.steps.filter(s => s.done).length}/${plan.steps.length}</span>
+            </div>
+            <div class="stack-sm">
+              ${plan.steps.map((st, idx) => `
+                <label class="check-row">
+                  <input type="checkbox" data-plan-step="${idx}" class="flat-check" ${st.done ? 'checked' : ''} />
+                  <div class="flex-1">
+                    <div class="row">
+                      <span class="fw-600 fs-sm ${st.done ? 'text-dim' : ''}" style="${st.done ? 'text-decoration:line-through;' : ''}">${escapeHtml(st.label)}</span>
+                      <strong class="num fs-sm ${st.done ? 'text-dim' : 'text-ok'}">${php(st.amount)}</strong>
+                    </div>
+                    <div class="fs-xs text-dim" style="margin-top:2px;">${escapeHtml(st.reason)}</div>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+            <p class="fs-xs text-dim" style="margin:0;">Earmarked sinking fund steps do not double-subtract from your cash balance. Ticked wallet transfers and debt payments execute explicitly when you confirm below.</p>
+            <button type="button" id="rt-commit" class="btn btn-primary btn-full">Confirm & Log ${php(plan.amount)} Payout</button>
+          </section>
+        ` : ''}
+      `;
+
+      el.querySelectorAll('[data-pick-inc]').forEach(btn => {
+        btn.onclick = () => {
+          const s = streams.find(x => x.id === btn.dataset.pickInc);
+          if (!s) return;
+          state.ui.selectedIncomeId = s.id; state.ui.routerPlan = null;
+          state.ui.routerAmount = s.amount;
+          state.ui.routerDepositWallet = s.targetWallet || state.wallets[0].id;
+          saveState();
+          render();
+        };
+      });
+      document.getElementById('rt-amount').oninput = (e) => {
+        state.ui.routerAmount = parseFloat(e.target.value) || 0; state.ui.routerPlan = null; document.getElementById('rt-commit')?.closest('section').remove();
+        saveState();
+      };
+      document.getElementById('rt-deposit').onchange = (e) => {
+        state.ui.routerDepositWallet = e.target.value; state.ui.routerPlan = null; saveState(); render();
+      };
+      document.getElementById('rt-build-plan').onclick = () => {
+        const amt = round2(parseFloat(document.getElementById('rt-amount').value) || 0);
+        if (amt <= 0) return showToast('Enter payout > 0');
+        state.ui.routerPlan = buildWaterfallPlan(selected ? selected.id : null, selected ? selected.name : 'Payout', amt, state.ui.routerDepositWallet);
+        saveState();
+        render();
+      };
+      el.querySelectorAll('[data-plan-step]').forEach(cb => {
+        cb.onchange = () => {
+          const idx = Number(cb.dataset.planStep);
+          if (state.ui.routerPlan?.steps[idx]) {
+            state.ui.routerPlan.steps[idx].done = cb.checked;
+            saveState();
+            render();
+          }
+        };
+      });
+      const commitBtn = document.getElementById('rt-commit');
+      if (commitBtn) {
+        commitBtn.onclick = () => {
+          const depW = getWallet(plan.depositWallet);
+          if (!depW) return showToast('Deposit wallet missing');
+          depW.balance = round2(depW.balance + plan.amount);
+          logTx('INCOME', `Payday: ${plan.sourceName}`, plan.amount, depW.name, 'Confirmed in Router');
+
+          // Deduplicate payday in settledPeriods so forecast & check-in exclude it
+          const incStream = state.incomeStreams.find(s => s.id === plan.streamId);
+          if (incStream) {
+            if (!Array.isArray(incStream.settledPeriods)) incStream.settledPeriods = [];
+ const pKey = state.ui.pendingCheckInId === incStream.id && state.ui.pendingCheckInPeriod ? state.ui.pendingCheckInPeriod : settleKey(incStream);
+            if (!Array.isArray(incStream.settledPeriods)) incStream.settledPeriods = [];
+            if (!incStream.settledPeriods.includes(pKey)) incStream.settledPeriods.push(pKey);
+            incStream.lastLoggedDate = todayISO();
+          }
+
+          // Execute ticked steps cleanly (no sinking-fund double-subtraction!)
+          for (const st of plan.steps) {
+            if (!st.done) continue;
+            if (st.kind === 'transfer' && st.toWalletId && st.toWalletId !== depW.id) {
+              const tw = getWallet(st.toWalletId);
+              if (tw) {
+                depW.balance = round2(depW.balance - st.amount);
+                tw.balance = round2(tw.balance + st.amount);
+                logTx('TRANSFER', `${depW.name} → ${tw.name}`, st.amount, `${depW.name} → ${tw.name}`, 'Router transfer');
+              }
+            } else if (st.kind === 'fund' && st.refId) {
+              const sf = state.sinkingFunds.find(f => f.id === st.refId);
+              if (sf) {
+                sf.saved = round2(sf.saved + st.amount);
+                logTx('FUND_ALLOCATION', `Earmarked: ${sf.name}`, st.amount, depW.name, 'Kept in wallet (earmarked)');
+              }
+            } else if (st.kind === 'debt' && st.refId) {
+              const d = state.debts.find(x => x.id === st.refId);
+              if (d) {
+                const payAmt = payDebt(d, st.amount, depW);
+                logTx(d.isCC ? 'CC_PAYMENT' : 'BILL_PAYMENT', `Paid ${d.name}`, -payAmt, depW.name, 'Router debt step');
+              }
+            }
+          }
+
+          state.ui.pendingCheckInId = null;
+          state.ui.pendingCheckInPeriod = null;
+          state.ui.routerPlan = null;
+          state.ui.activeTab = 'home';
+          saveState();
+          showToast(`Logged ${php(plan.amount)} payout`);
+          render();
+        };
+      }
+    }
+
+    function buildWaterfallPlan(streamId, sourceName, amount, depositWalletId) {
+      let rem = round2(amount);
+      const fromName = getWalletName(depositWalletId);
+      const shieldW = state.wallets.find(w => w.role === 'Untouchable Shield') || state.wallets[0];
+      const opsW = state.wallets.find(w => w.role === 'Weekly Operating') || state.wallets[0];
+      const treatW = state.wallets.find(w => w.role === 'Treat Yourself') || state.wallets[0];
+      const m = computeMetrics();
+      const steps = [];
+
+      // 1. Bill Shield gap
+      const gap = round2(Math.max(0, m.up14Total + m.funds - m.shield));
+      if (gap > 0 && rem > 0) {
+        const alloc = round2(Math.min(rem, gap));
+        steps.push({ kind: 'transfer', toWalletId: shieldW.id, label: `${fromName} → ${shieldW.name}`, amount: alloc, reason: 'Priority 1: Closes 14-day bill & CC obligation gap.', done: false });
+        rem = round2(rem - alloc);
+      }
+
+      // 2. Sinking funds (earmarked — no wallet double-subtraction)
+      for (const sf of (state.sinkingFunds || [])) {
+        const need = round2(Math.max(0, sf.goal - sf.saved));
+        const slice = round2(Math.min(need, sf.monthlyTarget / 4));
+        if (slice > 0 && rem > 0) {
+          const alloc = round2(Math.min(rem, slice));
+          steps.push({ kind: 'fund', refId: sf.id, label: `Earmark for ${sf.name}`, amount: alloc, reason: 'Priority 2: Reserves funds without draining real wallet cash.', done: false });
+          rem = round2(rem - alloc);
+        }
+      }
+
+      // 3. Weekly Operating envelopes
+      let opsNeed = round2((state.envelopes || []).filter(e => !/treat/i.test(e.name)).reduce((s, e) => s + Math.max(0, e.budget - e.spent), 0));
+      if (opsW.id !== shieldW.id) opsNeed = round2(opsNeed - Math.max(0, opsW.balance));
+ if (opsNeed > 0 && rem > 0) {
+        const alloc = round2(Math.min(rem, opsNeed));
+        steps.push({ kind: 'transfer', toWalletId: opsW.id, label: `${fromName} → ${opsW.name}`, amount: alloc, reason: 'Priority 3: Tops up weekly envelopes.', done: false });
+        rem = round2(rem - alloc);
+      }
+
+      // 4. High-interest debt
+      const hiDebt = (state.debts || []).find(d => d.highInterest && d.balance > 0);
+      if (hiDebt && rem > 0) {
+        const alloc = round2(Math.min(rem, hiDebt.balance));
+        steps.push({ kind: 'debt', refId: hiDebt.id, label: `Pay ${hiDebt.name}`, amount: alloc, reason: 'Priority 4: Attacks high-interest balance.', done: false });
+        rem = round2(rem - alloc);
+      }
+
+      // 5. Treat Yourself / surplus
+      if (rem > 0) {
+        steps.push({ kind: 'transfer', toWalletId: treatW.id, label: `${fromName} → ${treatW.name}`, amount: rem, reason: 'Priority 5: Guilt-free Treat Yourself / buffer.', done: false });
+      }
+      for (const st of steps) if (st.toWalletId === depositWalletId) st.label = `Keep in ${fromName}`;
+ return { streamId, sourceName, amount, depositWallet: depositWalletId, steps };
+    }
+
+    // --- TAB 3: RADAR (Bills, Statement-Level Debts/CCs, Sinking Funds) ---
+    function renderRadar(el) {
+      const bills = (state.bills || []).filter(b => !b.retired).sort((a, b) => getDaysUntilDue(a) - getDaysUntilDue(b));
+
+      el.innerHTML = `
+        <div class="stack-sm">
+          <h2 class="section-title">Bills & Installments</h2>
+          ${bills.map(b => {
+            const days = getDaysUntilDue(b);
+            const paidThis = isPaidThisMonth(b);
+            const badge = days < 0
+              ? `<span class="badge badge-danger">Overdue ${-days}d</span>`
+              : days === 0
+                ? `<span class="badge badge-danger">Due today</span>`
+                : `<span class="badge ${days <= 7 ? 'badge-warn' : ''}">Due ${formatShortDate(nextDueDateForItem(b))}</span>`;
+            return `
+              <div class="card row">
+                <div class="flex-1" style="min-width:0;">
+                  <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;">
+                    <span class="fw-600 fs-sm">${escapeHtml(b.name)}</span>
+                    ${badge}
+                    ${paidThis ? `<span class="badge badge-ok">Paid</span>` : ''}
+                  </div>
+                  <div class="fs-xs text-dim" style="margin-top:3px;">${escapeHtml(b.note || '')}${b.remainingPayments !== null ? ` · ${b.remainingPayments} left` : ''}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <div class="fw-700 fs-sm num">${php(b.amount)}</div>
+                  <button type="button" data-pay-bill="${escapeHtml(b.id)}" class="btn btn-primary btn-sm" style="margin-top:5px;">Mark Paid</button>
+                </div>
+              </div>
+            `;
+          }).join('') || `<div class="card fs-xs text-dim" style="text-align:center;">No active bills. Add one in Tools.</div>`}
+        </div>
+
+        <div class="stack-sm">
+          <h2 class="section-title">Debts & Statement-Level Credit Cards</h2>
+          ${(state.debts || []).map(d => {
+            const pct = d.original > 0 ? Math.min(100, Math.round(((d.original - d.balance) / d.original) * 100)) : 0;
+            if (d.isCC) {
+              const ob = ccObligation(d);
+              const days = d.dueDay && ob > 0 ? getDaysUntilDue(d) : null;
+              return `
+                <div class="card stack-sm">
+                  <div class="row-start">
+                    <div>
+                      <div class="fw-600 fs-sm">${escapeHtml(d.name)} ${days !== null && days < 0 ? `<span class="badge badge-danger">Overdue ${-days}d</span>` : days !== null ? `<span class="badge badge-warn">Due ${formatShortDate(nextDueDateForItem(d))}</span>` : ''}</div>
+                      <div class="fs-xs text-dim">${escapeHtml(d.note || '')} · Due day ${d.dueDay}</div>
+                    </div>
+                    <div class="fw-700 fs-base num">${php(ob)}</div>
+                  </div>
+                  <div class="grid-3 fs-xs num" style="background:var(--canvas);padding:8px;border-radius:8px;border:1px solid var(--border);">
+                    <div><div class="text-dim">Total Bal</div><strong>${php(d.balance)}</strong></div>
+                    <div><div class="text-dim">Statement</div><strong>${php(d.statementBalance)}</strong></div>
+                    <div><div class="text-dim">Min / Paid</div><strong>${php(d.minimumDue)} / ${php(d.paymentsMade)}</strong></div>
+                  </div>
+                  <div class="grid-2">
+                    <button type="button" data-pay-debt="${escapeHtml(d.id)}" class="btn btn-ok btn-sm">Record Payment</button>
+                    <button type="button" data-edit-debt="${escapeHtml(d.id)}" class="btn btn-sm">Edit Statement</button>
+                  </div>
+                </div>
+              `;
+            }
+            return `
+              <div class="card stack-sm">
+                <div class="row-start">
+                  <div>
+                    <div class="fw-600 fs-sm">${escapeHtml(d.name)} ${d.highInterest ? '<span class="badge badge-danger">High Interest</span>' : ''}</div>
+                    <div class="fs-xs text-dim">${escapeHtml(d.note || '')}</div>
+                  </div>
+                  <div class="fw-700 fs-base num">${php(d.balance)}</div>
+                </div>
+                ${d.original > 0 ? `<div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--ok);"></div></div>` : ''}
+                <div class="grid-2">
+                  <button type="button" data-pay-debt="${escapeHtml(d.id)}" class="btn btn-ok btn-sm">Record Payment</button>
+                  <button type="button" data-edit-debt="${escapeHtml(d.id)}" class="btn btn-sm">Edit</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="stack-sm">
+          <h2 class="section-title">Sinking Funds</h2>
+          ${(state.sinkingFunds || []).map(sf => {
+            const pct = sf.goal > 0 ? Math.min(100, Math.round((sf.saved / sf.goal) * 100)) : 0;
+            return `
+              <div class="card stack-sm">
+                <div class="row">
+                  <div>
+                    <div class="fw-600 fs-sm">${escapeHtml(sf.name)}</div>
+                    <div class="fs-xs text-dim">${php(sf.monthlyTarget)}/mo · ${escapeHtml(sf.note || '')}</div>
+                  </div>
+                  <div class="fs-sm fw-700 num">${php(sf.saved)} <span class="text-dim" style="font-weight:400;">/ ${php(sf.goal)}</span></div>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--info);"></div></div>
+                <button type="button" data-add-sf="${escapeHtml(sf.id)}" class="btn btn-sm btn-full">+ Earmark Funds</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      el.querySelectorAll('[data-pay-bill]').forEach(btn => btn.onclick = () => openPayBillModal(btn.dataset.payBill));
+      el.querySelectorAll('[data-pay-debt]').forEach(btn => btn.onclick = () => openPayDebtModal(btn.dataset.payDebt));
+      el.querySelectorAll('[data-edit-debt]').forEach(btn => btn.onclick = () => openEditDebtModal(btn.dataset.editDebt));
+      el.querySelectorAll('[data-add-sf]').forEach(btn => btn.onclick = () => openAddSfModal(btn.dataset.addSf));
+    }
+
+    function openPayBillModal(billId) {
+      const b = state.bills.find(x => x.id === billId);
+      if (!b) return;
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Pay ${escapeHtml(b.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="card" style="margin-bottom:12px;">
+          <div class="fs-xs text-muted">Amount due ${formatShortDate(nextDueDateForItem(b))}</div>
+          <div class="fs-xl fw-700 num">${php(b.amount)}</div>
+        </div>
+        <div class="field">
+          <label>Deduct from Wallet</label>
+          <select id="pb-wallet" class="select">
+            <option value="none">Already paid externally (do not deduct)</option>
+            ${state.wallets.map(w => `<option value="${escapeHtml(w.id)}" ${w.role === 'Untouchable Shield' ? 'selected' : ''}>${escapeHtml(w.name)} (${php(w.balance)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="pb-ok" class="btn btn-ok">Confirm Paid</button>
+        </div>
+      `);
+      document.getElementById('pb-ok').onclick = () => {
+        const wId = document.getElementById('pb-wallet').value;
+        if (wId !== 'none') {
+          const w = getWallet(wId);
+          if (w) w.balance = round2(w.balance - b.amount);
+        }
+        b.paidThrough = dateToLocalISO(nextDueDateForItem(b));
+        let unlocked = false;
+        if (typeof b.remainingPayments === 'number') {
+          b.remainingPayments = Math.max(0, b.remainingPayments - 1);
+          if (b.remainingPayments === 0) {
+            b.retired = true;
+            unlocked = true;
+          }
+        }
+        logTx('BILL_PAYMENT', `Paid ${b.name}`, -b.amount, wId === 'none' ? 'External' : getWalletName(wId));
+        saveState();
+        closeModal();
+        if (unlocked) {
+          openModal(`
+            <div style="text-align:center;" class="stack">
+              <div class="badge badge-ok" style="margin:0 auto;">Cash Unlocked!</div>
+              <h3 style="margin:0;">${escapeHtml(b.name)} is retired</h3>
+              <p class="fs-sm text-muted" style="margin:0;">You freed up <strong class="text-ok num">${php(b.amount)}/month</strong> (${php(b.amount * 12)}/year).</p>
+              <button type="button" class="btn btn-ok btn-full" onclick="closeModal()">Awesome</button>
+            </div>
+          `);
+        } else {
+          showToast(`${b.name} marked paid`);
+        }
+        render();
+      };
+    }
+
+    function openPayDebtModal(debtId) {
+      const d = state.debts.find(x => x.id === debtId);
+      if (!d) return;
+      const defaultAmt = d.isCC ? Math.max(0, ccObligation(d)) : Math.min(5000, d.balance);
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Pay ${escapeHtml(d.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field">
+          <label>Amount (PHP)</label>
+          <input id="pd-amt" class="input input-lg num" type="number" step="0.01" inputmode="decimal" value="${escapeHtml(defaultAmt || '')}" />
+        </div>
+        <div class="field">
+          <label>From Wallet</label>
+          <select id="pd-wallet" class="select">
+            <option value="none">Do not deduct from wallet</option>
+            ${state.wallets.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)} (${php(w.balance)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="pd-save" class="btn btn-ok">Record Payment</button>
+        </div>
+      `);
+      document.getElementById('pd-save').onclick = () => {
+        const amt = round2(parseFloat(document.getElementById('pd-amt').value) || 0);
+        if (amt <= 0) return showToast('Enter valid amount');
+        const wId = document.getElementById('pd-wallet').value;
+        const paid = payDebt(d, amt, wId === 'none' ? null : getWallet(wId));
+ if (!paid) return showToast('Nothing owed on this debt');
+        logTx(d.isCC ? 'CC_PAYMENT' : 'BILL_PAYMENT', `Paid ${d.name}`, -paid, wId === 'none' ? 'External' : getWalletName(wId)); saveState(); closeModal(); showToast(`Recorded ${php(paid)} payment`);
+        render();
+      };
+    }
+
+    function openEditDebtModal(debtId) {
+      const d = state.debts.find(x => x.id === debtId);
+      if (!d) return;
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Edit ${escapeHtml(d.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field"><label>Total Balance (PHP)</label><input id="ed-bal" class="input num" type="number" step="0.01" value="${escapeHtml(d.balance)}" /></div>
+        ${d.isCC ? `
+          <div class="grid-2">
+            <div class="field"><label>Statement Balance</label><input id="ed-stmt" class="input num" type="number" step="0.01" value="${escapeHtml(d.statementBalance)}" /></div>
+            <div class="field"><label>Minimum Due</label><input id="ed-min" class="input num" type="number" step="0.01" value="${escapeHtml(d.minimumDue)}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Payments Made</label><input id="ed-paid" class="input num" type="number" step="0.01" value="${escapeHtml(d.paymentsMade)}" /></div>
+            <div class="field"><label>Due Day (1–31)</label><input id="ed-day" class="input num" type="number" min="1" max="31" value="${escapeHtml(d.dueDay || 29)}" /></div>
+          </div>
+        ` : ''}
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="ed-save" class="btn btn-primary">Save</button>
+        </div>
+      `);
+      document.getElementById('ed-save').onclick = () => {
+        d.balance = round2(Math.max(0, parseFloat(document.getElementById('ed-bal').value) || 0));
+        if (d.balance > d.original) d.original = d.balance;
+        if (d.isCC) {
+          const oldStmt = d.statementBalance, oldPaid = d.paymentsMade;
+ d.statementBalance = round2(Math.max(0, parseFloat(document.getElementById('ed-stmt').value) || 0));
+          d.minimumDue = round2(Math.max(0, parseFloat(document.getElementById('ed-min').value) || 0));
+          d.paymentsMade = round2(Math.max(0, parseFloat(document.getElementById('ed-paid').value) || 0));
+          if (d.statementBalance !== oldStmt && d.paymentsMade === oldPaid) d.paymentsMade = 0;
+ d.balance = Math.max(d.balance, round2(d.statementBalance - d.paymentsMade));
+ d.original = Math.max(d.original, d.balance);
+ d.dueDay = Math.min(31, Math.max(1, parseInt(document.getElementById('ed-day').value, 10) || 29));
+        }
+        saveState();
+        closeModal();
+        showToast('Debt updated');
+        render();
+      };
+    }
+
+    function openAddSfModal(sfId) {
+      const sf = state.sinkingFunds.find(x => x.id === sfId);
+      if (!sf) return;
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Earmark: ${escapeHtml(sf.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field">
+          <label>Amount to Earmark (PHP)</label>
+          <input id="sf-amt" class="input input-lg num" type="number" step="1" value="${escapeHtml(Math.round(sf.monthlyTarget / 4) || 500)}" />
+        </div>
+        <p class="fs-xs text-dim" style="margin:0 0 12px;">Earmarking reserves money inside Safe-to-Spend without subtracting from your wallet balance.</p>
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="sf-save" class="btn btn-info">Earmark Funds</button>
+        </div>
+      `);
+      document.getElementById('sf-amt').insertAdjacentHTML('afterend', '<p class="fs-xs text-dim">Spent some of this fund? Enter a minus amount to release it.</p>');
+ document.getElementById('sf-save').onclick = () => {
+        const amt = round2(Math.max(-sf.saved, parseFloat(document.getElementById('sf-amt').value) || 0));
+ if (!amt) return showToast('Enter valid amount');
+        sf.saved = round2(sf.saved + amt);
+        logTx('FUND_ALLOCATION', `Earmarked: ${sf.name}`, amt, 'Reserve');
+        saveState();
+        closeModal();
+        showToast(`${amt > 0 ? 'Earmarked' : 'Released'} ${php(Math.abs(amt))}: ${sf.name}`);
+        render();
+      };
+    }
+
+    // --- TAB 4: POTS (Event/Outing Pots + Weekly Envelopes) ---
+    function renderPots(el) {
+      el.innerHTML = `
+        <div class="stack-sm">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title text-info">Event & Outing Pots</h2>
+              <div class="fs-xs text-dim">Kept separate from your weekly Treat Yourself budget</div>
+            </div>
+            <button type="button" id="btn-add-pot" class="btn btn-info btn-sm">+ Add Pot</button>
+          </div>
+          ${(state.eventPots || []).map(p => {
+            const pct = p.planned > 0 ? Math.min(100, Math.round((p.spent / p.planned) * 100)) : 0;
+            const rem = round2(p.planned - p.spent);
+            const src = p.sourceType === 'cc' ? (state.debts.find(d => d.id === p.sourceId)?.name || 'Credit card') : getWalletName(p.sourceId);
+            return `
+              <div class="card stack-sm">
+                <div class="row-start">
+                  <div>
+                    <div class="fw-600 fs-sm">${escapeHtml(p.name)}</div>
+                    <div class="fs-xs text-dim">${escapeHtml(p.date)} · ${escapeHtml(src)}</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="fw-700 fs-sm num ${rem < 0 ? 'text-danger' : ''}">${php(p.spent)} <span class="text-dim" style="font-weight:400;">/ ${php(p.planned)}</span></div>
+                    <div class="fs-xs ${rem < 0 ? 'text-danger' : 'text-ok'}">${rem < 0 ? php(Math.abs(rem)) + ' over' : php(rem) + ' left'}</div>
+                  </div>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${rem < 0 ? 'var(--danger)' : 'var(--info)'};"></div></div>
+                <div class="grid-2">
+                  <button type="button" data-ev-spend="${escapeHtml(p.id)}" class="btn btn-primary btn-sm">+ Log Spend</button>
+                  <button type="button" data-ev-close="${escapeHtml(p.id)}" class="btn btn-sm">Close Out</button>
+                </div>
+              </div>
+            `;
+          }).join('') || `<div class="card fs-xs text-dim" style="text-align:center;">No active outing pots.</div>`}
+        </div>
+
+        <div class="stack-sm">
+          <div class="section-head">
+            <h2 class="section-title">Weekly Envelopes</h2>
+            <button type="button" id="btn-reset-week" class="btn btn-ghost fs-xs">Reset Week</button>
+          </div>
+          ${(state.envelopes || []).map(e => {
+            const pct = e.budget > 0 ? Math.min(100, Math.round((e.spent / e.budget) * 100)) : 0;
+            const rem = round2(Math.max(0, e.budget - e.spent));
+            return `
+              <div class="card stack-sm">
+                <div class="row">
+                  <div>
+                    <div class="fw-600 fs-sm">${escapeHtml(e.name)}</div>
+                    <div class="fs-xs text-dim num">${php(e.spent)} of ${php(e.budget)}/wk</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="fw-700 fs-base num ${rem === 0 ? 'text-danger' : ''}">${php(rem)}</div>
+                    <div class="fs-xs text-dim">left</div>
+                  </div>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${pct >= 100 ? 'var(--danger)' : pct >= 75 ? 'var(--warn)' : 'var(--ok)'};"></div></div>
+                <div class="row">
+                  <button type="button" data-env-log="${escapeHtml(e.id)}" class="btn btn-sm flex-1">+ Log Spend</button>
+                  <button type="button" data-env-quick="${escapeHtml(e.id)}" class="btn btn-sm num">+${php(e.quickStep)}</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${(state.archivedEvents || []).length > 0 ? `
+          <div class="stack-sm">
+            <h2 class="section-title">Archived Outings</h2>
+            <div class="card">
+              ${state.archivedEvents.slice(0, 6).map(ev => `
+                <div class="list-item fs-xs">
+                  <div>
+                    <div class="fw-600">${escapeHtml(ev.name)}</div>
+                    <div class="text-dim">${escapeHtml(ev.closedDate)} · ${php(ev.spent)} / ${php(ev.planned)}</div>
+                  </div>
+                  <strong class="num ${ev.saved >= 0 ? 'text-ok' : 'text-danger'}">${ev.saved >= 0 ? 'Saved ' + php(ev.saved) : php(Math.abs(ev.saved)) + ' over'}</strong>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('btn-add-pot').onclick = openAddEventPotModal;
+      document.getElementById('btn-reset-week').onclick = () => {
+        state.envelopes.forEach(e => e.spent = 0);
+        logTx('RECONCILIATION', 'Weekly envelopes reset', 0, 'System');
+        saveState();
+        showToast('Weekly envelopes reset');
+        render();
+      };
+      el.querySelectorAll('[data-ev-spend]').forEach(btn => btn.onclick = () => openLogEventSpendModal(btn.dataset.evSpend));
+      el.querySelectorAll('[data-ev-close]').forEach(btn => btn.onclick = () => closeOutEventPot(btn.dataset.evClose));
+      el.querySelectorAll('[data-env-log]').forEach(btn => btn.onclick = () => openLogEnvSpendModal(btn.dataset.envLog));
+      el.querySelectorAll('[data-env-quick]').forEach(btn => {
+        btn.onclick = () => {
+          const e = state.envelopes.find(x => x.id === btn.dataset.envQuick);
+          if (!e) return;
+          e.spent = round2(e.spent + e.quickStep); const ow = opsWallet(); ow.balance = round2(ow.balance - e.quickStep);
+          logTx('ENVELOPE_SPEND', `${e.name} quick spend`, -e.quickStep, ow.name);
+          saveState();
+          showToast(`${php(e.quickStep)} spent from ${ow.name}`);
+          render();
+        };
+      });
+    }
+
+    function openAddEventPotModal() {
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">New Event / Outing Pot</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field"><label>Name</label><input id="ev-name" class="input" type="text" placeholder="e.g. Barkada Dinner" /></div>
+        <div class="grid-2">
+          <div class="field"><label>Date</label><input id="ev-date" class="input" type="date" value="${todayISO()}" /></div>
+          <div class="field"><label>Planned (₱)</label><input id="ev-plan" class="input num" type="number" placeholder="3000" /></div>
+        </div>
+        <div class="field">
+          <label>Funding Source</label>
+          <select id="ev-src" class="select">
+            ${state.wallets.map(w => `<option value="wallet:${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')}
+            ${state.debts.filter(d => d.isCC).map(d => `<option value="cc:${escapeHtml(d.id)}">${escapeHtml(d.name)}</option>`).join('')}
+          </select>
+        </div>
+        <button type="button" id="ev-save" class="btn btn-info btn-full">Create Event Pot</button>
+      `);
+      document.getElementById('ev-save').onclick = () => {
+        const name = document.getElementById('ev-name').value.trim();
+        const planned = round2(parseFloat(document.getElementById('ev-plan').value) || 0);
+        const date = document.getElementById('ev-date').value || todayISO();
+        const [sourceType, sourceId] = document.getElementById('ev-src').value.split(':');
+        if (!name || planned <= 0) return showToast('Enter name & budget');
+        state.eventPots.unshift({ id: 'ev_' + Date.now(), name, date, planned, spent: 0, sourceType, sourceId });
+        saveState();
+        closeModal();
+        showToast(`Created ${name}`);
+        render();
+      };
+    }
+
+    function openLogEventSpendModal(potId) {
+      const p = state.eventPots.find(x => x.id === potId);
+      if (!p) return;
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Log Spend: ${escapeHtml(p.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field"><label>Amount (PHP)</label><input id="es-amt" class="input input-lg num" type="number" step="0.01" inputmode="decimal" /></div>
+        <label class="check-row" style="margin-bottom:12px;">
+          <input id="es-apply" type="checkbox" class="flat-check" checked />
+          <span class="fs-xs">${p.sourceType === 'cc' ? 'Add to Credit Card balance' : `Deduct from ${escapeHtml(getWalletName(p.sourceId))}`}</span>
+        </label>
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="es-save" class="btn btn-primary">Log Spend</button>
+        </div>
+      `);
+      document.getElementById('es-save').onclick = () => {
+        const amt = round2(parseFloat(document.getElementById('es-amt').value) || 0);
+        if (amt <= 0) return showToast('Enter valid amount');
+        p.spent = round2(p.spent + amt);
+        if (document.getElementById('es-apply').checked) {
+          if (p.sourceType === 'cc') {
+            const cc = state.debts.find(d => d.id === p.sourceId) || state.debts.find(d => d.isCC);
+            if (cc) {
+              cc.balance = round2(cc.balance + amt);
+              if (cc.balance > cc.original) cc.original = cc.balance;
+            }
+          } else {
+            const w = getWallet(p.sourceId);
+            if (w) w.balance = round2(w.balance - amt);
+          }
+        }
+        logTx('EVENT_SPEND', `Event: ${p.name}`, -amt, p.sourceType === 'cc' ? 'CC Bridge' : getWalletName(p.sourceId));
+        saveState();
+        closeModal();
+        showToast(`Logged ${php(amt)}`);
+        render();
+      };
+    }
+
+    function closeOutEventPot(potId) {
+      const idx = state.eventPots.findIndex(x => x.id === potId);
+      if (idx === -1) return;
+      const p = state.eventPots[idx];
+      const saved = round2(p.planned - p.spent);
+      state.eventPots.splice(idx, 1);
+      state.archivedEvents.unshift({ ...p, closedDate: todayISO(), saved });
+      logTx('RECONCILIATION', `Closed out ${p.name}`, 0, 'Event Pot', saved >= 0 ? `Under by ${php(saved)}` : `Over by ${php(-saved)}`);
+      saveState();
+      showToast(`Closed ${p.name}`);
+      render();
+    }
+
+    function openLogEnvSpendModal(envId) {
+      const e = state.envelopes.find(x => x.id === envId);
+      if (!e) return;
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;">Log ${escapeHtml(e.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field"><label>Amount (PHP)</label><input id="el-amt" class="input input-lg num" type="number" step="0.01" inputmode="decimal" value="${escapeHtml(e.quickStep)}" /></div>
+        <div class="field">
+          <label>Deduct from Wallet</label>
+          <select id="el-wallet" class="select">
+            <option value="none">Track envelope only</option>
+            ${state.wallets.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)} (${php(w.balance)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="button" id="el-save" class="btn btn-primary">Save</button>
+        </div>
+      `);
+      document.getElementById('el-wallet').value = opsWallet().id;
+ document.getElementById('el-save').onclick = () => {
+        const amt = round2(parseFloat(document.getElementById('el-amt').value) || 0);
+        if (amt <= 0) return showToast('Enter valid amount');
+        e.spent = round2(e.spent + amt);
+        const wId = document.getElementById('el-wallet').value;
+        if (wId !== 'none') {
+          const w = getWallet(wId);
+          if (w) w.balance = round2(w.balance - amt);
+        }
+        logTx('ENVELOPE_SPEND', `${e.name} spend`, -amt, wId === 'none' ? 'Envelope' : getWalletName(wId));
+        saveState();
+        closeModal();
+        showToast(`Logged ${php(amt)}`);
+        render();
+      };
+    }
+
+    // --- TAB 5: TOOLS ---
+    function renderTools(el) {
+      const filter = state.ui.txFilter || 'ALL';
+      const filteredTx = (state.transactions || []).filter(t => filter === 'ALL' || t.type === filter);
+
+      el.innerHTML = `
+        <!-- Can I Afford This? -->
+        <section class="card stack-sm">
+          <div class="section-title text-info">Can I Afford This?</div>
+          <div class="row">
+            <input id="sim-amt" class="input num flex-1" type="number" step="0.01" inputmode="decimal" placeholder="Enter amount (₱)" />
+            <button type="button" id="sim-check" class="btn btn-primary">Check</button>
+          </div>
+          <div id="sim-result" class="hidden card-elevated fs-xs"></div>
+        </section>
+
+        <!-- + Add Anything -->
+        <div class="stack-sm">
+          <h2 class="section-title">+ Add Anything</h2>
+          <div class="grid-2">
+            <button type="button" data-add="wallet" class="btn">+ Bank / Wallet</button>
+            <button type="button" data-add="income" class="btn">+ Income Stream</button>
+            <button type="button" data-add="bill" class="btn">+ Bill / Installment</button>
+            <button type="button" data-add="debt" class="btn">+ Debt / CC</button>
+            <button type="button" data-add="sf" class="btn">+ Sinking Fund</button>
+<button type="button" data-add="env" class="btn">+ Envelope</button>
+            <button type="button" id="btn-tool-transfer" class="btn btn-ok">⇄ Transfer</button>
+          </div>
+        </div>
+
+        <!-- Edit / Delete Manager -->
+        <div class="stack-sm">
+          <h2 class="section-title">Edit / Delete Items</h2>
+          ${[
+            ['wallets', 'Wallets'],
+            ['incomeStreams', 'Income Streams'],
+            ['bills', 'Bills'],
+            ['debts', 'Debts / Credit Cards'],
+            ['sinkingFunds', 'Sinking Funds'],
+            ['envelopes', 'Weekly Envelopes']
+          ].map(([key, label]) => `
+            <details>
+              <summary>${label} (${(state[key] || []).length})</summary>
+              <div style="margin-top:6px;">
+                ${(state[key] || []).map(x => `
+                  <button type="button" data-manage="${key}:${escapeHtml(x.id)}" class="btn btn-ghost btn-full" style="justify-content:space-between;border-bottom:1px solid var(--border);border-radius:0;padding:9px 2px;">
+                    <span>${escapeHtml(x.name)}</span>
+                    <span class="fs-xs text-dim">Edit</span>
+                  </button>
+                `).join('')}
+              </div>
+            </details>
+          `).join('')}
+        </div>
+
+        <!-- Notifications & Calendar -->
+        <div class="stack-sm">
+          <h2 class="section-title">Notifications & Alerts</h2>
+          <div class="grid-2">
+            <button type="button" id="btn-browser-notif" class="btn">Browser Alerts</button>
+            <button type="button" id="btn-export-ics" class="btn btn-info">iPhone .ics</button>
+          </div>
+        </div>
+
+        <!-- Data & Backup -->
+        <div class="stack-sm">
+          <h2 class="section-title">Data & Setup</h2>
+          <button type="button" id="btn-tool-csv" class="btn btn-full" style="justify-content:space-between;">
+            <span>Export Transactions CSV</span><span class="fs-xs text-dim">Excel / Sheets</span>
+          </button>
+          <button type="button" id="btn-tool-backup" class="btn btn-full" style="justify-content:space-between;">
+            <span>JSON Backup & Restore</span><span class="fs-xs text-dim">Schema validated</span>
+          </button>
+          <button type="button" id="btn-tool-ob" class="btn btn-danger-outline btn-full">Re-run Onboarding Wizard</button>
+        </div>
+
+        <!-- Recent Activity Ledger -->
+        <div class="stack-sm">
+          <div class="section-head">
+            <h2 class="section-title">Activity Ledger</h2>
+            <span class="fs-xs text-dim num">${filteredTx.length} / ${(state.transactions || []).length}</span>
+          </div>
+          <div class="pill-row">
+            ${['ALL', ...TX_TYPES].map(t => `<button type="button" data-tx-filter="${t}" class="pill ${filter === t ? 'active' : ''}">${t.replace('_', ' ')}</button>`).join('')}
+          </div>
+          <div class="card">
+            ${filteredTx.slice(0, 20).map(tx => `
+              <div class="list-item fs-xs">
+                <div class="flex-1" style="min-width:0;">
+                  <div class="fw-600 truncate">${escapeHtml(tx.title)}</div>
+                  <div class="text-dim">${escapeHtml(tx.date)} · ${escapeHtml(tx.type)} · ${escapeHtml(tx.wallet)}</div>
+                </div>
+                <strong class="num ${tx.amount > 0 ? 'text-ok' : tx.amount < 0 ? 'text-danger' : 'text-dim'}">${tx.amount > 0 ? '+' : ''}${tx.amount !== 0 ? php(tx.amount) : '—'}</strong>
+              </div>
+            `).join('') || `<div class="fs-xs text-dim" style="text-align:center;padding:8px 0;">No matching transactions.</div>`}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('sim-check').onclick = () => {
+        const amt = round2(parseFloat(document.getElementById('sim-amt').value) || 0);
+        const res = document.getElementById('sim-result');
+        if (amt <= 0) return showToast('Enter an amount to check');
+        const after = round2(computeMetrics().safeToSpend - amt);
+        res.classList.remove('hidden');
+        res.innerHTML = after >= 2000
+          ? `<strong class="text-ok">YES — Safe.</strong> Leaves <strong class="num">${php(after)}</strong> in True Safe-to-Spend.`
+          : after >= 0
+            ? `<strong class="text-warn">Tight.</strong> Leaves only <strong class="num">${php(after)}</strong> buffer.`
+            : `<strong class="text-danger">HOLD OFF.</strong> Pushes you <strong class="num">${php(Math.abs(after))} short</strong> of bills, envelopes, events & funds.`;
+      };
+
+      el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openAddModal(b.dataset.add));
+      document.getElementById('btn-tool-transfer').onclick = openTransferModal;
+      el.querySelectorAll('[data-manage]').forEach(b => b.onclick = () => {
+        const [k, id] = b.dataset.manage.split(':');
+        openManageModal(k, id);
+      });
+      el.querySelectorAll('[data-tx-filter]').forEach(b => b.onclick = () => {
+        state.ui.txFilter = b.dataset.txFilter;
+        saveState();
+        render();
+      });
+      document.getElementById('btn-browser-notif').onclick = requestBrowserNotification;
+      document.getElementById('btn-export-ics').onclick = exportICS;
+      document.getElementById('btn-tool-csv').onclick = exportCSV;
+      document.getElementById('btn-tool-backup').onclick = openBackupModal;
+      document.getElementById('btn-tool-ob').onclick = showOnboarding;
+    }
+
+    // =========================================================================
+    // 7. ADD / EDIT MODALS (STRUCTURED INCOME SCHEDULES)
+    // =========================================================================
+    function openAddModal(type) {
+      if (type === 'env') {
+        const e = { id: 'env_' + Date.now(), name: 'New envelope', budget: 0, spent: 0, quickStep: 500 };
+        state.envelopes.push(e); saveState(); render(); openManageModal('envelopes', e.id);
+      } else if (type === 'wallet') {
+        openModal(`
+          <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Add Wallet</h3><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>
+          <div class="field"><label>Name</label><input id="nw-name" class="input" placeholder="e.g. Seabank" /></div>
+          <div class="field"><label>Balance (₱)</label><input id="nw-bal" class="input num" type="number" step="0.01" value="0" /></div>
+          <div class="field"><label>Role</label><select id="nw-role" class="select">${WALLET_ROLES.map(r => `<option>${escapeHtml(r)}</option>`).join('')}</select></div>
+          <button id="nw-save" class="btn btn-primary btn-full">Add Wallet</button>
+        `);
+        document.getElementById('nw-save').onclick = () => {
+          const name = document.getElementById('nw-name').value.trim();
+          const balance = round2(parseFloat(document.getElementById('nw-bal').value) || 0);
+          if (!name) return showToast('Enter name');
+          state.wallets.push({ id: 'w_' + Date.now(), name, balance, role: document.getElementById('nw-role').value });
+          logTx('ADJUSTMENT', `Added wallet ${name}`, balance, name, 'Opening balance');
+          saveState(); closeModal(); showToast(`Added ${name}`); render();
+        };
+      } else if (type === 'income') {
+        openIncomeEditorModal(null);
+      } else if (type === 'bill') {
+        openModal(`
+          <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Add Bill</h3><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>
+          <div class="field"><label>Name</label><input id="nb-name" class="input" placeholder="e.g. Rent" /></div>
+          <div class="grid-2">
+            <div class="field"><label>Amount (₱)</label><input id="nb-amt" class="input num" type="number" step="0.01" /></div>
+            <div class="field"><label>Due Day (1–31)</label><input id="nb-day" class="input num" type="number" min="1" max="31" value="15" /></div>
+          </div>
+          <div class="field"><label>Remaining Payments (blank = ongoing)</label><input id="nb-rem" class="input num" type="number" min="1" /></div>
+          <button id="nb-save" class="btn btn-primary btn-full">Add Bill</button>
+        `);
+        document.getElementById('nb-save').onclick = () => {
+          const name = document.getElementById('nb-name').value.trim();
+          const amount = round2(parseFloat(document.getElementById('nb-amt').value) || 0);
+          const dueDay = Math.min(31, Math.max(1, parseInt(document.getElementById('nb-day').value, 10) || 15));
+          const remRaw = document.getElementById('nb-rem').value;
+          if (!name || amount <= 0) return showToast('Enter name & amount');
+          state.bills.push({ id: 'b_' + Date.now(), name, amount, dueDay, remainingPayments: parseInt(remRaw, 10) > 0 ? parseInt(remRaw, 10) : null, start: todayISO(), paidThrough: null, retired: false, note: '' });
+          saveState(); closeModal(); showToast(`Added ${name}`); render();
+        };
+      } else if (type === 'debt') {
+        openModal(`
+          <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Add Debt / CC</h3><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>
+          <div class="field"><label>Name</label><input id="nd-name" class="input" placeholder="e.g. BPI Amore CC" /></div>
+          <div class="field"><label>Balance (₱)</label><input id="nd-bal" class="input num" type="number" step="0.01" /></div>
+          <label class="check-row" style="margin-bottom:8px;"><input id="nd-hi" type="checkbox" class="flat-check" /><span class="fs-xs">High-interest priority</span></label>
+          <label class="check-row" style="margin-bottom:12px;"><input id="nd-cc" type="checkbox" class="flat-check" /><span class="fs-xs">Credit card (statement-level tracking)</span></label>
+          <div class="field"><label>Due Day (if CC)</label><input id="nd-day" class="input num" type="number" min="1" max="31" value="29" /></div>
+          <button id="nd-save" class="btn btn-primary btn-full">Add Debt</button>
+        `);
+        document.getElementById('nd-save').onclick = () => {
+          const name = document.getElementById('nd-name').value.trim();
+          const balance = round2(parseFloat(document.getElementById('nd-bal').value) || 0);
+          const isCC = document.getElementById('nd-cc').checked;
+          if (!name) return showToast('Enter name');
+          state.debts.push({
+            id: 'd_' + Date.now(), name, balance, original: balance,
+            highInterest: document.getElementById('nd-hi').checked, isCC,
+            dueDay: isCC ? Math.min(31, Math.max(1, parseInt(document.getElementById('nd-day').value, 10) || 29)) : null,
+            statementBalance: 0, minimumDue: 0, paymentsMade: 0, start: todayISO(), paidThrough: null, note: ''
+          });
+          saveState(); closeModal(); showToast(`Added ${name}`); render();
+        };
+      } else if (type === 'sf') {
+        openModal(`
+          <div class="row" style="margin-bottom:12px;"><h3 style="margin:0;">Add Sinking Fund</h3><button class="btn btn-ghost" onclick="closeModal()">Close</button></div>
+          <div class="field"><label>Name</label><input id="nsf-name" class="input" placeholder="e.g. Car PMS" /></div>
+          <div class="grid-2">
+            <div class="field"><label>Goal (₱)</label><input id="nsf-goal" class="input num" type="number" /></div>
+            <div class="field"><label>Monthly Target</label><input id="nsf-mo" class="input num" type="number" /></div>
+          </div>
+          <button id="nsf-save" class="btn btn-info btn-full">Add Sinking Fund</button>
+        `);
+        document.getElementById('nsf-save').onclick = () => {
+          const name = document.getElementById('nsf-name').value.trim();
+          const goal = round2(parseFloat(document.getElementById('nsf-goal').value) || 0);
+          const monthlyTarget = round2(parseFloat(document.getElementById('nsf-mo').value) || 0);
+          if (!name || goal <= 0) return showToast('Enter name & goal');
+          state.sinkingFunds.push({ id: 'sf_' + Date.now(), name, saved: 0, goal, monthlyTarget, note: '' });
+          saveState(); closeModal(); showToast(`Added ${name}`); render();
+        };
+      }
+    }
+
+    function openIncomeEditorModal(existingId) {
+      const inc = existingId ? state.incomeStreams.find(x => x.id === existingId) : null;
+      const stType = inc ? inc.scheduleType : 'weekly';
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;">${inc ? 'Edit' : 'Add'} Income Stream</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field"><label>Name</label><input id="ie-name" class="input" value="${escapeHtml(inc ? inc.name : '')}" placeholder="e.g. Freelance Design" /></div>
+        <div class="field"><label>Expected Amount (₱)</label><input id="ie-amt" class="input num" type="number" step="0.01" value="${escapeHtml(inc ? inc.amount : '')}" /></div>
+        <div class="field">
+          <label>Schedule Type</label>
+          <select id="ie-type" class="select">
+            <option value="weekly" ${stType === 'weekly' ? 'selected' : ''}>Weekly (specific weekday)</option>
+            <option value="monthly" ${stType === 'monthly' ? 'selected' : ''}>Monthly (day 1–31, clamped)</option>
+            <option value="sporadic" ${stType === 'sporadic' ? 'selected' : ''}>Sporadic / Variable</option>
+          </select>
+        </div>
+        <div id="ie-week-wrap" class="field ${stType === 'weekly' ? '' : 'hidden'}">
+          <label>Weekday</label>
+          <select id="ie-weekday" class="select">
+            ${WEEKDAYS.map((d, idx) => `<option value="${idx}" ${(inc?.weekday ?? 2) === idx ? 'selected' : ''}>${d}</option>`).join('')}
+          </select>
+        </div>
+        <div id="ie-month-wrap" class="field ${stType === 'monthly' ? '' : 'hidden'}">
+          <label>Day of Month (1–31)</label>
+          <input id="ie-dom" class="input num" type="number" min="1" max="31" value="${escapeHtml(inc?.dayOfMonth ?? 15)}" />
+        </div>
+        <div class="field">
+          <label>Default Deposit Wallet</label>
+          <select id="ie-wallet" class="select">
+            ${state.wallets.map(w => `<option value="${escapeHtml(w.id)}" ${(inc?.targetWallet || '') === w.id ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="${inc ? 'grid-2' : ''}">
+          ${inc ? `<button type="button" id="ie-del" class="btn btn-danger-outline">Delete</button>` : ''}
+          <button type="button" id="ie-save" class="btn btn-ok btn-full">${inc ? 'Save Changes' : 'Add Income'}</button>
+        </div>
+      `);
+
+      const typeSel = document.getElementById('ie-type');
+      const syncVis = () => {
+        document.getElementById('ie-week-wrap').classList.toggle('hidden', typeSel.value !== 'weekly');
+        document.getElementById('ie-month-wrap').classList.toggle('hidden', typeSel.value !== 'monthly');
+      };
+      typeSel.onchange = syncVis;
+
+      document.getElementById('ie-save').onclick = () => {
+        const name = document.getElementById('ie-name').value.trim();
+        const amount = round2(parseFloat(document.getElementById('ie-amt').value) || 0);
+        const scheduleType = typeSel.value;
+        const targetWallet = document.getElementById('ie-wallet').value;
+        if (!name || amount <= 0) return showToast('Enter name & amount');
+        const payload = {
+          id: inc ? inc.id : 'inc_' + Date.now(),
+          name, amount, scheduleType, targetWallet,
+          weekday: scheduleType === 'weekly' ? parseInt(document.getElementById('ie-weekday').value, 10) : undefined,
+          dayOfMonth: scheduleType === 'monthly' ? Math.min(31, Math.max(1, parseInt(document.getElementById('ie-dom').value, 10) || 15)) : undefined,
+          sporadic: scheduleType === 'sporadic',
+          settledPeriods: inc ? (inc.settledPeriods || []) : [],
+          lastLoggedDate: inc ? (inc.lastLoggedDate || null) : null
+        };
+        if (inc) Object.assign(inc, payload);
+        else state.incomeStreams.push(payload);
+        saveState();
+        closeModal();
+        showToast(`${name} saved`);
+        render();
+      };
+
+      const delBtn = document.getElementById('ie-del');
+      if (delBtn) {
+        delBtn.onclick = () => {
+          state.incomeStreams = state.incomeStreams.filter(x => x.id !== inc.id);
+          saveState(); closeModal(); showToast('Income deleted'); render();
+        };
+      }
+    }
+
+    function openManageModal(collectionKey, id) {
+      if (collectionKey === 'incomeStreams') return openIncomeEditorModal(id);
+      if (collectionKey === 'wallets') return openEditWalletModal(id);
+      if (collectionKey === 'debts') return openEditDebtModal(id);
+      const item = (state[collectionKey] || []).find(x => x.id === id);
+      if (!item) return;
+      openModal(`
+        <div class="row" style="margin-bottom:12px;">
+          <h3 style="margin:0;">Edit ${escapeHtml(item.name)}</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <div class="field"><label>Name</label><input id="mg-name" class="input" value="${escapeHtml(item.name)}" /></div>
+        ${'amount' in item ? `<div class="field"><label>Amount (₱)</label><input id="mg-num" class="input num" type="number" step="0.01" value="${escapeHtml(item.amount)}" /></div>` : ''}
+        ${'budget' in item ? `<div class="field"><label>Weekly Budget (₱)</label><input id="mg-num" class="input num" type="number" step="0.01" value="${escapeHtml(item.budget)}" /></div>` : ''}
+        ${'goal' in item ? `<div class="field"><label>Goal (₱)</label><input id="mg-num" class="input num" type="number" step="0.01" value="${escapeHtml(item.goal)}" /></div>` : ''}
+        ${'dueDay' in item ? `<div class="field"><label>Due Day (1–31)</label><input id="mg-day" class="input num" type="number" min="1" max="31" value="${escapeHtml(item.dueDay)}" /></div>` : ''}
+        <div class="grid-2">
+          <button type="button" id="mg-del" class="btn btn-danger-outline">Delete</button>
+          <button type="button" id="mg-save" class="btn btn-primary">Save</button>
+        </div>
+      `);
+      const extra = { bills: ['remainingPayments', 'Payments left (blank = ongoing)'], sinkingFunds: ['monthlyTarget', 'Monthly target (₱)'], envelopes: ['quickStep', 'Quick-add amount (₱)'] }[collectionKey];
+      if (extra) document.getElementById('mg-del').parentElement.insertAdjacentHTML('beforebegin', `<div class="field"><label>${extra[1]}</label><input id="mg-x" class="input num" type="number" min="0" value="${item[extra[0]] ?? ''}" /></div>`);
+      document.getElementById('mg-save').onclick = () => {
+        if (extra) {
+          const raw = document.getElementById('mg-x').value, v = round2(Math.max(0, Number(raw) || 0));
+          if (collectionKey === 'bills') { item.remainingPayments = raw === '' ? null : Math.floor(v); item.retired = item.remainingPayments === 0; }
+          else item[extra[0]] = v;
+        }
+        const name = document.getElementById('mg-name').value.trim();
+        if (!name) return showToast('Enter name');
+        item.name = name;
+        const numEl = document.getElementById('mg-num');
+        if (numEl) {
+          const val = round2(Math.max(0, parseFloat(numEl.value) || 0));
+          if ('amount' in item) item.amount = val;
+          else if ('budget' in item) item.budget = val;
+          else if ('goal' in item) item.goal = val;
+        }
+        const dayEl = document.getElementById('mg-day');
+        if (dayEl) item.dueDay = Math.min(31, Math.max(1, parseInt(dayEl.value, 10) || 1));
+        saveState(); closeModal(); showToast('Saved'); render();
+      };
+      document.getElementById('mg-del').onclick = () => {
+        state[collectionKey] = state[collectionKey].filter(x => x.id !== item.id);
+        saveState(); closeModal(); showToast('Deleted (Undo available)'); render();
+      };
+    }
+
+    // =========================================================================
+    // 8. NOTIFICATIONS, 12-MONTH CLAMPED .ICS, CSV & JSON BACKUP
+    // =========================================================================
+    function requestBrowserNotification() {
+      if (!('Notification' in window)) return showToast('Browser notifications not supported here');
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          state.ui.notificationsEnabled = true;
+          saveState();
+          new Notification('PesoPilot v5.5.0', { body: 'You will get a reminder when you open the app and something is due.' });
+          showToast('Notifications enabled');
+        } else {
+          showToast('Permission denied — use iPhone .ics instead');
+        }
+      });
+    }
+
+    function exportICS() {
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PesoPilot//v5.5.0//EN', 'CALSCALE:GREGORIAN'];
+      const now = todayDate();
+      const fmt = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      const addEvent = (uid, title, d, desc) => {
+        const start = fmt(d);
+        const end = fmt(addDays(d, 1));
+        lines.push('BEGIN:VEVENT', `UID:${uid}@pesopilot`, `DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${end}`, `SUMMARY:${title}`, `DESCRIPTION:${desc}`, 'END:VEVENT');
+      };
+
+      // Emit 12 explicit monthly clamped VEVENTs so days 29, 30, 31 never drop in Feb/Apr/Jun/Sep/Nov
+      for (let mOff = 0; mOff < 12; mOff++) {
+        const base = new Date(now.getFullYear(), now.getMonth() + mOff, 1);
+        const y = base.getFullYear(), m = base.getMonth();
+        
+        for (const c of (state.debts || [])) {
+          if (!c.isCC || !c.dueDay) continue;
+          const d = new Date(y, m, clampDayToMonth(y, m, c.dueDay));
+          addEvent(`cc-${c.id}-${y}${m}`, `CC Due: ${c.name}`, d, `Check statement balance in PesoPilot`);
+        }
+        for (const inc of (state.incomeStreams || [])) {
+          if (inc.scheduleType === 'monthly' && inc.dayOfMonth) {
+            const d = new Date(y, m, clampDayToMonth(y, m, inc.dayOfMonth));
+            addEvent(`inc-${inc.id}-${y}${m}`, `Payday: ${inc.name} (~${php(inc.amount)})`, d, `Confirm payout in PesoPilot Router`);
+          }
+        }
+      }
+      for (const b of state.bills) {
+        if (!b.retired) for (const d of billDates(b, 365)) addEvent(`bill-${b.id}-${fmt(d)}`, `Bill: ${b.name} (${php(b.amount)})`, d, 'PesoPilot due reminder');
+      }
+      // Weekly recurring income VEVENTs
+      const icsDays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+      for (const inc of (state.incomeStreams || [])) {
+        if (inc.scheduleType === 'weekly') {
+          let d = todayDate();
+          while (d.getDay() !== Number(inc.weekday)) d = addDays(d, 1);
+          lines.push('BEGIN:VEVENT', `UID:inc-wk-${inc.id}@pesopilot`, `DTSTART;VALUE=DATE:${fmt(d)}`, `RRULE:FREQ=WEEKLY;BYDAY=${icsDays[Number(inc.weekday)]}`, `SUMMARY:Payday: ${inc.name} (~${php(inc.amount)})`, 'DESCRIPTION:Confirm payout in PesoPilot Router', 'END:VEVENT');
+        }
+      }
+      lines.push('END:VCALENDAR');
+      const blob = new Blob([lines.flatMap(l => l === 'BEGIN:VEVENT' ? [l, 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, '')] : [/^(SUMMARY|DESCRIPTION):/.test(l) ? l.replace(/[,;]/g, '\\$&') : l]).join('\r\n')], { type: 'text/calendar;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'pesopilot-alerts.ics';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Downloaded pesopilot-alerts.ics');
+    }
+
+    function exportCSV() {
+      const rows = [['Date', 'Type', 'Description', 'Amount PHP', 'Wallet', 'Note']];
+      for (const t of (state.transactions || [])) {
+        rows.push([t.date, t.type, t.title, t.amount, t.wallet, t.note || '']);
+      }
+      const csv = rows.map(r => r.map(v => '"' + String(typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `pesopilot-transactions-${todayISO()}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV exported');
+    }
+
+    function openBackupModal() {
+      const jsonStr = JSON.stringify(state, null, 2);
+      openModal(`
+        <div class="row" style="margin-bottom:8px;">
+          <h3 style="margin:0;font-size:16px;">JSON Backup & Restore</h3>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+        <p class="fs-xs text-dim" style="margin:0 0 8px;">Copy this snapshot to keep offline or paste a previous backup to restore (strict schema validated).</p>
+        <textarea id="bk-area" class="textarea" rows="7"></textarea>
+        <div class="grid-2" style="margin-top:10px;">
+          <button type="button" id="bk-copy" class="btn btn-primary">Copy JSON</button>
+          <button type="button" id="bk-import" class="btn btn-ok">Import JSON</button>
+        </div>
+      `);
+      document.getElementById('bk-area').value = jsonStr;
+      document.getElementById('bk-copy').insertAdjacentHTML('beforebegin', '<button type="button" id="bk-file" class="btn">Download backup file</button>');
+      document.getElementById('bk-file').onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([jsonStr], { type: 'application/json' }));
+        a.download = `pesopilot-backup-${todayISO()}.json`; a.click();
+      };
+      document.getElementById('bk-copy').onclick = () => {
+        const ta = document.getElementById('bk-area');
+        ta.select(); ta.setSelectionRange(0, 999999);
+        try { document.execCommand('copy'); showToast('Backup copied'); } catch (e) { showToast('Copy manually'); }
+      };
+      document.getElementById('bk-import').onclick = () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('bk-area').value);
+          if (!parsed || !Array.isArray(parsed.wallets) || parsed.wallets.length === 0) throw new Error('Missing wallets');
+          const migrated = migrateAndNormalize(parsed);
+          if (!migrated) throw new Error('Invalid schema');
+          state = migrated;
+          saveState();
+          closeModal();
+          showToast('Backup restored');
+          render();
+        } catch (e) {
+          showToast('Invalid JSON backup schema');
+        }
+      };
+    }
+
+    // =========================================================================
+    // 9. INIT
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.ui.activeTab = btn.dataset.tab;
+        saveState();
+        render();
+      };
+    });
+    document.getElementById('btn-undo').onclick = undo;
+    document.getElementById('btn-header-backup').onclick = openBackupModal;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && state && document.getElementById('modal-overlay').classList.contains('hidden')) render(); });
+    if (state?.ui.notificationsEnabled && window.Notification?.permission === 'granted') {
+      const c = getActiveCheckIn();
+      if (c) try { new Notification('PesoPilot', { body: c.title }); } catch (e) {}
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    render();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>
